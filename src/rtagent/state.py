@@ -44,6 +44,7 @@ class AgentState:
         self.dead_calls: set[int] = set()
         self.reinfer = False
         self.finished_version = 0  # the intent version that needs no more work
+        self.lost_targets = 0  # in a row, for the current instruction
         self.last_action_ts = float("-inf")
         self.history: list[str] = []
         self.killed = False
@@ -75,6 +76,7 @@ class AgentState:
             self.intent_version += 1
             self._flush("intent changed")
             self.history.clear()
+            self.lost_targets = 0
             self.reinfer = False
             self.intent_final = final
         else:

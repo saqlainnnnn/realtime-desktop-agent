@@ -23,6 +23,7 @@ class InputBackend(Protocol):
 
 
 class Executor:
+    MAX_LOST_TARGETS = 3  # then give up, instead of spending quota on a moving picture
     TYPE_CHUNK = 8  # characters typed between checks for a kill or new intent
 
     def __init__(
@@ -95,6 +96,11 @@ class Executor:
             if check.status == "lost":
                 s.log("target_lost", call_id=c.call_id, reason=check.reason)
                 s.put_frame(current)
+                s.lost_targets += 1
+                if s.lost_targets >= self.MAX_LOST_TARGETS:
+                    s.log("gave_up", reason="the target keeps changing", label=c.label)
+                    s.finish(c.intent_version)
+                    return "gave_up"
                 s.invalidate_call(c.call_id, "target lost")
                 return "stale_target"
             moved = check.status == "moved"
@@ -104,6 +110,7 @@ class Executor:
         if self.dry_run:
             s.log("dry_run", action=c.action, x=c.x, y=c.y, text=c.text, key=c.key)
             return "dry_run"
+        s.lost_targets = 0
         s.log("act", action=c.action, x=c.x, y=c.y, moved=moved)
         complete = await self._perform(c)
         s.last_action_ts = time.perf_counter()

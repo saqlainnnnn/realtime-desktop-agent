@@ -11,7 +11,7 @@ from .agent import KILL_KEY, ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
 from .infer import InferConfig
 
-SHOWN = {"intent", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "killed"}
+SHOWN = {"intent", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "gave_up", "killed"}
 
 
 def show(e: dict) -> None:

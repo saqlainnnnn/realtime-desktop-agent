@@ -3,6 +3,8 @@ import asyncio
 import json
 from contextlib import asynccontextmanager
 
+import numpy as np
+
 from rtagent.commands import Frame
 from rtagent.execute import Executor
 from rtagent.infer import InferConfig, InferLoop, RateLimiter
@@ -147,6 +149,27 @@ def test_lost_target_drops_the_rest_of_the_plan_and_reinfers():
             await until(lambda: "done" in outcomes(s))
             assert w.actions == [("click", 500, 200)] and len(m.requests) == 2
             assert outcomes(s)[0] == "stale_target"
+    run(go())
+
+
+def test_gives_up_on_a_target_that_never_stops_changing():
+    async def go():
+        async with agent(lambda r: [click(), DONE], first_token_s=0.01) as (s, w, m):
+            noise, frame = np.random.default_rng(1), w.frame
+
+            def video():
+                w.img = noise.integers(0, 255, (600, 800, 3), np.uint8)
+                return frame()
+            w.frame = video
+            s.set_instruction("click save", True)
+            await until(lambda: "gave_up" in outcomes(s))
+            await asyncio.sleep(0.05)
+            assert len(m.requests) == 3 and w.actions == []
+            w.frame, w.img = frame, screen((300, 300, "Save"))
+            s.put_frame(w.frame())
+            s.set_instruction("click save now", True)  # a new request starts afresh
+            await until(lambda: "done" in outcomes(s))
+            assert w.actions == [("click", 300, 300)]
     run(go())
 
 
