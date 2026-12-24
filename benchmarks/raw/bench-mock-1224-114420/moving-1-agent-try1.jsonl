@@ -1,0 +1,16 @@
+{"event": "result", "task": "moving", "mode": "agent", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": true, "success": true, "clicked": ["Start"], "wrong_clicks": 0, "form": {}, "first_ms": 943, "task_ms": 943, "calls": 1, "refused": 0, "cut_short": 1, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 371, "first token": 333, "reply to action": 204}}
+{"t": 112147.0226978, "event": "warmed", "seconds": 4.4000043999403715e-06}
+{"t": 112147.3725379, "event": "listening"}
+{"t": 112148.5203305, "event": "speech_start", "joins": false}
+{"t": 112149.4287113, "event": "speech_end", "stopped_at": 112149.1287022}
+{"t": 112149.4641823, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 112149.5031834, "event": "intent", "version": 2, "text": "Click Start", "final": true}
+{"t": 112149.5062802, "event": "call_start", "call_id": 1, "frame_id": 81, "version": 2, "model": "mock", "mocked": true, "quota_wait_s": 1.1199997970834374e-05}
+{"t": 112149.8390964, "event": "first_token", "call_id": 1}
+{"t": 112149.8567733, "event": "command", "call_id": 1, "action": "click"}
+{"t": 112149.8571196, "event": "command", "call_id": 1, "action": "done"}
+{"t": 112149.8572856, "event": "call_end", "call_id": 1}
+{"t": 112150.0431909, "event": "act", "action": "click", "label": "Start", "x": 1170, "y": 574, "moved": true}
+{"t": 112150.0536837, "event": "outcome", "outcome": "relocated", "action": "click", "label": "Start", "call_id": 1, "frame_id": 81, "version": 2}
+{"t": 112150.0537524, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 1, "frame_id": 81, "version": 2}
+{"t": 112150.9612563, "event": "page_saw", "voice_ended": 112149.1325504, "clicks": [{"type": "click", "task": "moving", "run": "agent1", "page_ms": 1798092881053, "target": "Start", "x": 936, "y": 459, "form": {}, "t": 112150.0756055}], "inputs": [], "popups": []}

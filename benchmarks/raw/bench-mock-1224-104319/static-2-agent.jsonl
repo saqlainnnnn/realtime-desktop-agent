@@ -1,0 +1,12 @@
+{"event": "result", "task": "static", "mode": "agent", "run": 2, "seed": 1002, "error": "", "killed": false, "mocked": true, "success": true, "clicked": ["Archive"], "wrong_clicks": 0, "first_ms": 332, "task_ms": 332, "calls": 1, "calls_without_usage": 1, "tokens_in": 0, "tokens_out": 0, "list_price_usd": 0.0, "quota_wait_ms": 0, "refused": 0}
+{"t": 108476.7710663, "event": "warmed", "seconds": 4.5000051613897085e-06}
+{"t": 108476.8815997, "event": "intent", "version": 1, "text": "Click the Archive button", "final": true}
+{"t": 108476.8821573, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 4.0000013541430235e-06}
+{"t": 108477.1740865, "event": "first_token", "call_id": 1}
+{"t": 108477.2050866, "event": "command", "call_id": 1, "action": "click"}
+{"t": 108477.2052438, "event": "command", "call_id": 1, "action": "done"}
+{"t": 108477.2052876, "event": "call_end", "call_id": 1}
+{"t": 108477.2067341, "event": "act", "action": "click", "label": "Archive", "x": 609, "y": 681, "moved": false}
+{"t": 108477.2106064, "event": "outcome", "outcome": "ok", "action": "click", "label": "Archive", "call_id": 1, "frame_id": 1, "version": 1}
+{"t": 108477.2106294, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 1, "frame_id": 1, "version": 1}
+{"t": 108477.5188532, "event": "page_saw", "clicks": [{"type": "click", "task": "static", "run": "agent2", "page_ms": 1798089208199, "target": "Archive", "x": 487, "y": 544, "form": {}, "t": 108477.2138248}]}

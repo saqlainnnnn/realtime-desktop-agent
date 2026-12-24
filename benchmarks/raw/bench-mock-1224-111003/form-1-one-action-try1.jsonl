@@ -1,0 +1,23 @@
+{"event": "result", "task": "form", "mode": "one-action", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": true, "success": true, "clicked": ["Save"], "wrong_clicks": 0, "form": {"name": "Asha", "email": "", "city": "Pune"}, "first_ms": 888, "task_ms": 1828, "calls": 4, "refused": 0, "cut_short": 4, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 404, "capture": 5, "first token": 325, "reply to action": 122}}
+{"t": 110107.3581005, "event": "warmed", "seconds": 1.600012183189392e-06}
+{"t": 110112.854678, "event": "intent", "version": 1, "text": "Set the name to Asha, the city to Pune, then click Save.", "final": true}
+{"t": 110112.8598945, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.004801000002771616}
+{"t": 110112.8598998, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 6.700007361359894e-06}
+{"t": 110113.1852502, "event": "first_token", "call_id": 1}
+{"t": 110113.3071076, "event": "call_end", "call_id": 1}
+{"t": 110113.3076269, "event": "act", "action": "type", "label": "name", "x": 895, "y": 185, "moved": false}
+{"t": 110113.4227853, "event": "stage", "call_id": 2, "name": "capture", "seconds": 0.005597499999566935}
+{"t": 110113.4227898, "event": "call_start", "call_id": 2, "frame_id": 3, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 5.49999822396785e-06}
+{"t": 110113.7413973, "event": "first_token", "call_id": 2}
+{"t": 110113.8180107, "event": "call_end", "call_id": 2}
+{"t": 110113.8185951, "event": "act", "action": "type", "label": "city", "x": 895, "y": 435, "moved": false}
+{"t": 110113.9345929, "event": "stage", "call_id": 3, "name": "capture", "seconds": 0.0050789999950211495}
+{"t": 110113.9345983, "event": "call_start", "call_id": 3, "frame_id": 4, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 1.0399991879239678e-05}
+{"t": 110114.2367741, "event": "first_token", "call_id": 3}
+{"t": 110114.2680048, "event": "call_end", "call_id": 3}
+{"t": 110114.268379, "event": "act", "action": "click", "label": "Save", "x": 789, "y": 554, "moved": false}
+{"t": 110114.3678977, "event": "stage", "call_id": 4, "name": "capture", "seconds": 0.005307799990987405}
+{"t": 110114.3679018, "event": "call_start", "call_id": 4, "frame_id": 5, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 5.299996701069176e-06}
+{"t": 110114.6744969, "event": "first_token", "call_id": 4}
+{"t": 110114.6752282, "event": "call_end", "call_id": 4}
+{"t": 110115.0123896, "event": "page_saw", "voice_ended": 110112.4503535, "clicks": [{"type": "click", "task": "form", "run": "one-action1", "page_ms": 1798090844301, "target": "field", "x": 716, "y": 148, "form": {"name": "", "email": "", "city": ""}, "t": 110113.3372518}, {"type": "click", "task": "form", "run": "one-action1", "page_ms": 1798090844808, "target": "field", "x": 716, "y": 348, "form": {"name": "Asha", "email": "", "city": ""}, "t": 110113.8225972}, {"type": "click", "task": "form", "run": "one-action1", "page_ms": 1798090845265, "target": "Save", "x": 631, "y": 443, "form": {"name": "Asha", "email": "", "city": "Pune"}, "t": 110114.2782276}], "inputs": [{"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844324, "name": "name", "value": "A", "t": 110113.338028}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844325, "name": "name", "value": "As", "t": 110113.3387624}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844327, "name": "name", "value": "Ash", "t": 110113.3408814}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844327, "name": "name", "value": "Asha", "t": 110113.3411204}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844811, "name": "city", "value": "P", "t": 110113.825492}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844812, "name": "city", "value": "Pu", "t": 110113.8263752}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844813, "name": "city", "value": "Pun", "t": 110113.8273619}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798090844814, "name": "city", "value": "Pune", "t": 110113.8281762}], "popups": []}

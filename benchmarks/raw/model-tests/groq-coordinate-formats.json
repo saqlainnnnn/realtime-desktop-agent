@@ -1,0 +1,296 @@
+[
+ {
+  "variant": "square",
+  "case": 1,
+  "target": "Settings",
+  "rect": [
+   108,
+   490,
+   150,
+   46
+  ],
+  "ok": true,
+  "first_token": 0.6146607999980915,
+  "first_command": 0.6763728999940213,
+  "tokens": [
+   1602,
+   27
+  ],
+  "total": 0.7048326999938581,
+  "reply": "{\"action\":\"click\",\"x\":91,\"y\":268,\"label\":\"Settings\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   -8,
+   2
+  ]
+ },
+ {
+  "variant": "box",
+  "case": 1,
+  "target": "Settings",
+  "rect": [
+   108,
+   490,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.3257366999896476,
+  "first_command": 0.4640865999972448,
+  "tokens": [
+   1115,
+   36
+  ],
+  "total": 0.4913098999968497,
+  "reply": "{\"action\":\"click\",\"bbox_2d\":[55,258,135,288],\"label\":\"Settings\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   -1,
+   -218
+  ]
+ },
+ {
+  "variant": "pixels",
+  "case": 1,
+  "target": "Settings",
+  "rect": [
+   108,
+   490,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.31409420000272803,
+  "first_command": 0.3784841000015149,
+  "tokens": [
+   1113,
+   28
+  ],
+  "total": 0.40300580000621267,
+  "reply": "{\"action\":\"click\",\"x\":113,\"y\":203,\"label\":\"Settings\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   -14,
+   -208
+  ]
+ },
+ {
+  "variant": "square",
+  "case": 4,
+  "target": "Green",
+  "rect": [
+   980,
+   141,
+   150,
+   46
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5708, Requested 2376. Please try again in 9.291428571s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "box",
+  "case": 4,
+  "target": "Green",
+  "rect": [
+   980,
+   141,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.5448611999891,
+  "first_command": 0.6948979000007967,
+  "tokens": [
+   1121,
+   37
+  ],
+  "total": 0.7198142999986885,
+  "reply": "{\"action\":\"click\",\"bbox_2d\":[825,199,895,235],\"label\":\"Green\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   596,
+   70
+  ]
+ },
+ {
+  "variant": "pixels",
+  "case": 4,
+  "target": "Green",
+  "rect": [
+   980,
+   141,
+   150,
+   46
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5708, Requested 2399. Please try again in 9.488571428s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "square",
+  "case": 6,
+  "target": "Settings",
+  "rect": [
+   394,
+   312,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.526667300000554,
+  "first_command": 0.5286924999963958,
+  "tokens": [
+   1602,
+   28
+  ],
+  "total": 0.5402578999928664,
+  "reply": "{\"action\":\"click\",\"x\":417,\"y\":333,\"label\":\"Settings\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   332,
+   304
+  ]
+ },
+ {
+  "variant": "box",
+  "case": 6,
+  "target": "Settings",
+  "rect": [
+   394,
+   312,
+   150,
+   46
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5708, Requested 2395. Please try again in 9.454285714s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "pixels",
+  "case": 6,
+  "target": "Settings",
+  "rect": [
+   394,
+   312,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.31946070000412874,
+  "first_command": 0.3778106000099797,
+  "tokens": [
+   1113,
+   28
+  ],
+  "total": 0.39829190001182724,
+  "reply": "{\"action\":\"click\",\"x\":485,\"y\":345,\"label\":\"Settings\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   258,
+   182
+  ]
+ },
+ {
+  "variant": "square",
+  "case": 10,
+  "target": "Archive",
+  "rect": [
+   939,
+   303,
+   150,
+   46
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5708, Requested 2372. Please try again in 9.257142857s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "box",
+  "case": 10,
+  "target": "Archive",
+  "rect": [
+   939,
+   303,
+   150,
+   46
+  ],
+  "ok": false,
+  "first_token": 0.30817709999973886,
+  "first_command": 0.3849160999961896,
+  "tokens": [
+   1117,
+   38
+  ],
+  "total": 0.4084823999874061,
+  "reply": "{\"action\":\"click\",\"bbox_2d\":[798,258,1000,298],\"label\":\"Archive\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   712,
+   -26
+  ]
+ },
+ {
+  "variant": "pixels",
+  "case": 10,
+  "target": "Archive",
+  "rect": [
+   939,
+   303,
+   150,
+   46
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5696, Requested 2395. Please try again in 9.351428571s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "square",
+  "case": 2,
+  "target": "name",
+  "rect": [
+   81,
+   128,
+   320,
+   40
+  ],
+  "ok": false,
+  "first_token": 0.5532908000022871,
+  "first_command": 0.6226542000076734,
+  "tokens": [
+   1624,
+   109
+  ],
+  "total": 0.901645699996152,
+  "reply": "{\"action\":\"type\",\"x\":127,\"y\":88,\"text\":\"Asha Rao\",\"label\":\"Name\"}\n{\"action\":\"type\",\"x\":127,\"y\":134,\"text\":\"asha@example.com\",\"label\":\"Email\"}\n{\"action\":\"type\",\"x\":127,\"y\":180,\"text\":\"Pune\",\"label\":\"City\"}\n{\"action\":\"click\",\"x\":75,\"y\":241,\"label\":\"Save\"}\n{\"action\":\"done\"}",
+  "off_px": [
+   3,
+   21
+  ]
+ },
+ {
+  "variant": "box",
+  "case": 2,
+  "target": "name",
+  "rect": [
+   81,
+   128,
+   320,
+   40
+  ],
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5707, Requested 2417. Please try again in 9.634285714s. Need more tokens? Upgrade to Dev Tier today at ht"
+ },
+ {
+  "variant": "pixels",
+  "case": 2,
+  "target": "name",
+  "rect": [
+   81,
+   128,
+   320,
+   40
+  ],
+  "ok": false,
+  "first_token": 0.31561900000087917,
+  "first_command": 0.4088787000073353,
+  "tokens": [
+   1135,
+   104
+  ],
+  "total": 0.4919902999972692,
+  "reply": "{\"action\":\"type\",\"x\":120,\"y\":72,\"text\":\"Asha Rao\",\"label\":\"Name\"}\n{\"action\":\"type\",\"x\":120,\"y\":115,\"text\":\"asha@example.com\",\"label\":\"Email\"}\n{\"action\":\"type\",\"x\":120,\"y\":158,\"text\":\"Pune\",\"label\":\"City\"}\n{\"action\":\"click\",\"x\":120,\"y\":203,\"label\":\"Save\"}",
+  "off_px": [
+   -61,
+   -40
+  ]
+ }
+]

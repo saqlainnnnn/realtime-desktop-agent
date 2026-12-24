@@ -1,0 +1,56 @@
+static / baseline: 1/1 succeeded, 0 wrong clicks
+  first correct action: median 730 ms, range 730 to 730, all [730]
+  whole task: median 730 ms, range 730 to 730, all [730]
+  median ms: hear 374, capture 1, marks 16, encode 3, headers 209, first token 81, reply to action 41
+  1 calls, 1178 tokens in, 20 out, $0.0010 at list price
+static / agent: 1/1 succeeded, 0 wrong clicks
+  first correct action: median 967 ms, range 967 to 967, all [967]
+  whole task: median 967 ms, range 967 to 967, all [967]
+  median ms: hear 354, marks 15, encode 3, headers 309, first token 145, reply to action 132
+  1 calls, 1178 tokens in, 20 out, $0.0010 at list price
+form / baseline: 1/1 succeeded, 0 wrong clicks
+  first correct action: median 1011 ms, range 1011 to 1011, all [1011]
+  whole task: median 1024 ms, range 1024 to 1024, all [1024]
+  median ms: hear 397, capture 5, marks 13, encode 4, headers 172, first token 184, reply to action 202
+  1 calls, 1190 tokens in, 58 out, $0.0012 at list price
+form / agent: 1/1 succeeded, 0 wrong clicks
+  first correct action: median 762 ms, range 762 to 762, all [762]
+  whole task: median 790 ms, range 790 to 790, all [790]
+  median ms: hear 393, marks 13, encode 4, headers 175, first token 84, reply to action 62
+  1 calls, 1190 tokens in, 58 out, $0.0012 at list price
+form / one-action: 0/1 succeeded, 0 wrong clicks
+  first correct action: no valid times
+  whole task, free-limit waits subtracted: no valid times
+  2 calls, 1190 tokens in, 58 out, $0.0012 at list price
+  1 run(s) not timed: no correct action, or held up by the free limit
+moving / baseline: 1/1 succeeded, 0 wrong clicks
+  first correct action: median 837 ms, range 837 to 837, all [837]
+  whole task: median 837 ms, range 837 to 837, all [837]
+  median ms: hear 396, capture 5, marks 21, encode 4, headers 222, first token 118, reply to action 63
+  1 calls, 1176 tokens in, 20 out, $0.0010 at list price
+moving / agent: 0/1 succeeded, 0 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  4 calls, 3528 tokens in, 54 out, $0.0030 at list price
+  1 run(s) not timed: no correct action, or held up by the free limit
+popup / baseline: 0/1 succeeded, 1 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  1 calls, 1177 tokens in, 20 out, $0.0010 at list price
+  1 run(s) not timed: no correct action, or held up by the free limit
+popup / agent: 0/1 succeeded, 0 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  4 calls, 2354 tokens in, 12 out, $0.0030 at list price (1 cancelled call(s) estimated)
+  1 run(s) not timed: no correct action, or held up by the free limit
+changed / baseline: 0/1 succeeded, 1 wrong clicks
+  first correct action: median 840 ms, range 840 to 840, all [840]
+  whole task: no valid times
+  median ms: hear 406, capture 6, marks 13, encode 3, headers 193, first token 130, reply to action 82
+  2 calls, 2360 tokens in, 40 out, $0.0020 at list price
+changed / agent: 0/1 succeeded, 0 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  2 calls, 1178 tokens in, 20 out, $0.0010 at list price
+  1 run(s) not timed: no correct action, or held up by the free limit
+  run 1 broke: TimeoutError()

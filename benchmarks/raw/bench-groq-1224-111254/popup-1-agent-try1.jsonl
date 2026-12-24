@@ -1,0 +1,40 @@
+{"event": "result", "task": "popup", "mode": "agent", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": false, "success": false, "clicked": [], "wrong_clicks": 0, "form": {}, "first_ms": null, "task_ms": null, "calls": 4, "refused": 1, "cut_short": 1, "tokens_in": 2354, "tokens_out": 12, "quota_wait_ms": 3599, "stages": {}}
+{"t": 110523.2381163, "event": "warmed", "seconds": 0.29249950000667013}
+{"t": 110523.5518157, "event": "listening"}
+{"t": 110524.67189, "event": "speech_start", "joins": false}
+{"t": 110525.8263277, "event": "speech_end", "stopped_at": 110525.52632579999}
+{"t": 110525.8962709, "event": "intent", "version": 1, "text": "Click continue.", "final": true}
+{"t": 110525.9108568, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.01343599999381695}
+{"t": 110525.9108672, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.3999891709536314e-06}
+{"t": 110525.9151415, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.004253199993399903}
+{"t": 110526.0820678, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.16693049999594223}
+{"t": 110526.1640771, "event": "first_token", "call_id": 1}
+{"t": 110526.1881973, "event": "command", "call_id": 1, "action": "click"}
+{"t": 110526.1990422, "event": "target_lost", "call_id": 1, "reason": "not found nearby"}
+{"t": 110526.1995811, "event": "outcome", "outcome": "stale_target", "action": "click", "label": "Continue", "call_id": 1, "frame_id": 1, "version": 1}
+{"t": 110526.2045733, "event": "call_cancelled", "call_id": 1}
+{"t": 110526.2170504, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.011366299993824214}
+{"t": 110526.2170601, "event": "call_start", "call_id": 2, "frame_id": 59, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 1.1999945854768157e-06}
+{"t": 110526.2204762, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.0033984000037889928}
+{"t": 110526.4260115, "event": "stage", "call_id": 2, "name": "headers", "seconds": 0.2055361999955494}
+{"t": 110526.5591977, "event": "first_token", "call_id": 2}
+{"t": 110526.6007479, "event": "usage", "call_id": 2, "input_tokens": 1177, "output_tokens": 6, "cached_tokens": 0}
+{"t": 110526.6007894, "event": "done_doubted", "call_id": 2}
+{"t": 110526.6007908, "event": "call_end", "call_id": 2}
+{"t": 110526.6014694, "event": "waiting_for_quota", "seconds": 3.6}
+{"t": 110530.2079936, "event": "stage", "call_id": 3, "name": "marks", "seconds": 0.013879299993277527}
+{"t": 110530.2080032, "event": "call_start", "call_id": 3, "frame_id": 59, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 3.5921933999925386}
+{"t": 110530.2113987, "event": "stage", "call_id": 3, "name": "encode", "seconds": 0.003379999994649552}
+{"t": 110530.2748036, "event": "call_error", "call_id": 3, "error": "ProviderError('HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6332, Requested 2493. Please try again in 15.642857142s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com')", "attempt": 1}
+{"t": 110530.2748162, "event": "waiting_for_quota", "seconds": 16.0}
+{"t": 110546.2875453, "event": "stage", "call_id": 4, "name": "marks", "seconds": 0.012476100004278123}
+{"t": 110546.2875555, "event": "call_start", "call_id": 4, "frame_id": 59, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 0.007017500000074506}
+{"t": 110546.2910393, "event": "stage", "call_id": 4, "name": "encode", "seconds": 0.003467400005320087}
+{"t": 110546.4976144, "event": "stage", "call_id": 4, "name": "headers", "seconds": 0.20657539999228902}
+{"t": 110546.6172466, "event": "first_token", "call_id": 4}
+{"t": 110546.65823, "event": "usage", "call_id": 4, "input_tokens": 1177, "output_tokens": 6, "cached_tokens": 0}
+{"t": 110546.6582686, "event": "command", "call_id": 4, "action": "done"}
+{"t": 110546.6582798, "event": "call_end", "call_id": 4}
+{"t": 110546.6592568, "event": "done_nothing"}
+{"t": 110546.659267, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 4, "frame_id": 59, "version": 1}
+{"t": 110546.9962376, "event": "page_saw", "voice_ended": 110525.5318198, "clicks": [], "inputs": [], "popups": [{"type": "popup_shown", "task": "popup", "run": "agent1", "page_ms": 1798091257032, "t": 110526.0454327}]}

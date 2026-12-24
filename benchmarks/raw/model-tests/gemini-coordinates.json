@@ -1,0 +1,439 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "results": [
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.01151279998885002,
+   "headers": 2.1848993000021437,
+   "first_token": 2.1969657000008738,
+   "tokens": [
+    1409,
+    27,
+    0
+   ],
+   "total": 2.3646767000027467,
+   "first_command": 2.3646767000027467,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 70, \"y\": 160, \"label\": \"Archive\"}"
+   ],
+   "off_px": [
+    -1,
+    0
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.00640939999721013,
+   "headers": 1.013966900005471,
+   "first_token": 1.0207892000034917,
+   "tokens": [
+    1407,
+    27,
+    0
+   ],
+   "total": 1.1861961000104202,
+   "first_command": 1.1861961000104202,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 95, \"y\": 476, \"label\": \"Settings\"}"
+   ],
+   "off_px": [
+    -1,
+    1
+   ]
+  },
+  {
+   "task": "form",
+   "ok": true,
+   "encode": 0.004104799998458475,
+   "headers": 1.4466759000060847,
+   "first_token": 1.4511448999983259,
+   "first_command": 1.614520300005097,
+   "tokens": [
+    1430,
+    150,
+    0
+   ],
+   "total": 1.991237700000056,
+   "reply": [
+    "{\"action\": \"type\", \"x\": 105, \"y\": 133, \"text\": \"Asha Rao\", \"label\": \"Name\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 229, \"text\": \"asha@example.com\", \"label\": \"Email\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 322, \"text\": \"Pune\", \"label\": \"City\"}",
+    "{\"action\": \"click\", \"x\": 81, \"y\": 410, \"label\": \"Save\", \"destructive\": true}",
+    "{\"action\": \"done\"}"
+   ],
+   "off_px": [
+    -40,
+    -4
+   ]
+  },
+  {
+   "task": "popup",
+   "ok": false,
+   "encode": 0.003935200002160855,
+   "headers": 1.5137112999946112,
+   "first_token": 1.5180080999998609,
+   "tokens": [
+    1407,
+    21,
+    0
+   ],
+   "total": 1.6063786000013351,
+   "first_command": 1.6063786000013351,
+   "reply": [
+    "{\"action\":\"click\",\"x\":352,y\":459,\"label\":\"Subscribe\"}"
+   ],
+   "error": "bad JSON: Expecting property name enclosed in double quotes: line 1 column 27 (char 26)"
+  },
+  {
+   "task": "changed",
+   "ok": true,
+   "encode": 0.004108200009795837,
+   "headers": 1.9641554999980144,
+   "first_token": 1.9686540999973658,
+   "tokens": [
+    1413,
+    28,
+    0
+   ],
+   "total": 2.0831992000021273,
+   "first_command": 2.0831992000021273,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 549, \"y\": 150, \"label\": \"Green\"}"
+   ],
+   "off_px": [
+    -1,
+    -2
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.003547999993315898,
+   "headers": 1.2277657999948133,
+   "first_token": 1.2316356999945128,
+   "tokens": [
+    1409,
+    27,
+    0
+   ],
+   "total": 1.3900753999914741,
+   "first_command": 1.3900753999914741,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 98, \"y\": 284, \"label\": \"Archive\"}"
+   ],
+   "off_px": [
+    -1,
+    -2
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.0046608999982709065,
+   "headers": 1.2061957999976585,
+   "first_token": 1.2112850999983493,
+   "tokens": [
+    1407,
+    28,
+    0
+   ],
+   "total": 1.3111549000022933,
+   "first_command": 1.3111549000022933,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 244, \"y\": 309, \"label\": \"Settings\"}"
+   ],
+   "off_px": [
+    -1,
+    -2
+   ]
+  },
+  {
+   "task": "form",
+   "ok": true,
+   "encode": 0.0037819000135641545,
+   "headers": 0.9282710999978008,
+   "first_token": 0.9323914000124205,
+   "first_command": 0.9327756999991834,
+   "tokens": [
+    1430,
+    150,
+    0
+   ],
+   "total": 1.071981600005529,
+   "reply": [
+    "{\"action\": \"type\", \"x\": 105, \"y\": 133, \"text\": \"Asha Rao\", \"label\": \"Name\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 230, \"text\": \"asha@example.com\", \"label\": \"Email\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 321, \"text\": \"Pune\", \"label\": \"City\"}",
+    "{\"action\": \"click\", \"x\": 81, \"y\": 410, \"label\": \"Save\", \"destructive\": true}",
+    "{\"action\": \"done\"}"
+   ],
+   "off_px": [
+    -40,
+    -4
+   ]
+  },
+  {
+   "task": "popup",
+   "ok": true,
+   "encode": 0.0042535999964457005,
+   "headers": 1.2604163999931188,
+   "first_token": 1.2649968000041554,
+   "tokens": [
+    1407,
+    28,
+    0
+   ],
+   "total": 1.4463300999923376,
+   "first_command": 1.4463300999923376,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 352, \"y\": 381, \"label\": \"Subscribe\"}"
+   ],
+   "off_px": [
+    -1,
+    0
+   ]
+  },
+  {
+   "task": "changed",
+   "ok": true,
+   "encode": 0.00430259999120608,
+   "headers": 1.1330185999977402,
+   "first_token": 1.1377027999988059,
+   "tokens": [
+    1413,
+    28,
+    0
+   ],
+   "total": 1.2847259999980452,
+   "first_command": 1.2847259999980452,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 526, \"y\": 450, \"label\": \"Green\"}"
+   ],
+   "off_px": [
+    0,
+    -1
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.004218499991111457,
+   "headers": 1.420915700000478,
+   "first_token": 1.4255575999995926,
+   "tokens": [
+    1409,
+    28,
+    0
+   ],
+   "total": 1.5428511999925831,
+   "first_command": 1.5428511999925831,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 528, \"y\": 302, \"label\": \"Archive\"}"
+   ],
+   "off_px": [
+    -1,
+    0
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.0071792000089772046,
+   "headers": 4.406374099999084,
+   "first_token": 4.413926499997615,
+   "tokens": [
+    1407,
+    21,
+    0
+   ],
+   "total": 4.507169799995609,
+   "first_command": 4.507169799995609,
+   "reply": [
+    "{\"action\":\"click\",\"x\":531,\"y\":135,\"label\":\"Settings\"}"
+   ],
+   "off_px": [
+    0,
+    -1
+   ]
+  },
+  {
+   "task": "form",
+   "ok": true,
+   "encode": 0.003441900000325404,
+   "headers": 0.8220014000107767,
+   "first_token": 0.8258526999998139,
+   "first_command": 0.8976094999961788,
+   "tokens": [
+    1430,
+    150,
+    0
+   ],
+   "total": 1.3218805000069551,
+   "reply": [
+    "{\"action\": \"type\", \"x\": 105, \"y\": 136, \"text\": \"Asha Rao\", \"label\": \"Name\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 230, \"text\": \"asha@example.com\", \"label\": \"Email\"}",
+    "{\"action\": \"type\", \"x\": 105, \"y\": 321, \"text\": \"Pune\", \"label\": \"City\"}",
+    "{\"action\": \"click\", \"x\": 81, \"y\": 410, \"label\": \"Save\", \"destructive\": true}",
+    "{\"action\": \"done\"}"
+   ],
+   "off_px": [
+    -40,
+    -1
+   ]
+  },
+  {
+   "task": "popup",
+   "ok": true,
+   "encode": 0.0034874999983003363,
+   "headers": 1.146816199994646,
+   "first_token": 1.1506205000041518,
+   "tokens": [
+    1407,
+    21,
+    0
+   ],
+   "total": 1.2254870000033407,
+   "first_command": 1.2254870000033407,
+   "reply": [
+    "{\"action\":\"click\",\"x\":352,\"y\":439,\"label\":\"Close\"}"
+   ],
+   "off_px": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "task": "changed",
+   "ok": true,
+   "encode": 0.0036300000065239146,
+   "headers": 1.3903396999958204,
+   "first_token": 1.3943472999962978,
+   "tokens": [
+    1413,
+    28,
+    0
+   ],
+   "total": 1.522763800006942,
+   "first_command": 1.522763800006942,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 412, \"y\": 481, \"label\": \"Green\"}"
+   ],
+   "off_px": [
+    -2,
+    1
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.004638699989300221,
+   "headers": 1.398313000012422,
+   "first_token": 1.403248500006157,
+   "tokens": [
+    1409,
+    28,
+    0
+   ],
+   "total": 1.5806535000010626,
+   "first_command": 1.5806535000010626,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 543, \"y\": 444, \"label\": \"Archive\"}"
+   ],
+   "off_px": [
+    -2,
+    -1
+   ]
+  },
+  {
+   "task": "static",
+   "ok": true,
+   "encode": 0.004637899997760542,
+   "headers": 1.3485408999986248,
+   "first_token": 1.35344890000124,
+   "tokens": [
+    1407,
+    28,
+    0
+   ],
+   "total": 1.4346701000031317,
+   "first_command": 1.4346701000031317,
+   "reply": [
+    "{\"action\": \"click\", \"x\": 385, \"y\": 121, \"label\": \"Settings\"}"
+   ],
+   "off_px": [
+    -1,
+    -2
+   ]
+  },
+  {
+   "task": "form",
+   "ok": true,
+   "encode": 0.0033872000058181584,
+   "headers": 0.727955700000166,
+   "first_token": 0.7315921999979764,
+   "first_command": 0.7317567999998573,
+   "tokens": [
+    1430,
+    114,
+    0
+   ],
+   "total": 0.8921719999925699,
+   "reply": [
+    "{\"action\":\"type\",\"x\":125,\"y\":135,\"text\":\"Asha Rao\",\"label\":\"Name\"}",
+    "{\"action\":\"type\",\"x\":125,\"y\":230,\"text\":\"asha@example.com\",\"label\":\"Email\"}",
+    "{\"action\":\"type\",\"x\":125,\"y\":322,\"text\":\"Pune\",\"label\":\"City\"}",
+    "{\"action\":\"click\",\"x\":81,\"y\":410,\"label\":\"Save\",\"destructive\":true}",
+    "{\"action\":\"done\"}"
+   ],
+   "off_px": [
+    -1,
+    -2
+   ]
+  },
+  {
+   "task": "popup",
+   "ok": true,
+   "encode": 0.011098600007244386,
+   "headers": 2.4085421999916434,
+   "first_token": 2.4202574999944773,
+   "first_command": 2.4205343999929028,
+   "tokens": [
+    1407,
+    27,
+    0
+   ],
+   "total": 2.4438799999916228,
+   "reply": [
+    "{\"action\":\"click\",\"x\":353,\"y\":360,\"label\":\"Subscribe\"}",
+    "{\"action\":\"done\"}"
+   ],
+   "off_px": [
+    1,
+    -1
+   ]
+  },
+  {
+   "task": "changed",
+   "ok": true,
+   "encode": 0.010370699994382448,
+   "headers": 1.38469009999244,
+   "first_token": 1.395557200012263,
+   "tokens": [
+    1413,
+    21,
+    0
+   ],
+   "total": 1.415057500009425,
+   "first_command": 1.415057500009425,
+   "reply": [
+    "{\"action\":\"click\",\"x\":525,\"y\":490,\"label\":\"Green\"}"
+   ],
+   "off_px": [
+    -1,
+    0
+   ]
+  }
+ ]
+}

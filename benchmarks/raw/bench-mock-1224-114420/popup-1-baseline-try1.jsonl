@@ -1,0 +1,9 @@
+{"event": "result", "task": "popup", "mode": "baseline", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": true, "success": false, "clicked": [""], "wrong_clicks": 1, "form": {}, "first_ms": null, "task_ms": null, "calls": 1, "refused": 0, "cut_short": 1, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 383, "capture": 1, "first token": 310, "reply to action": 31}}
+{"t": 112181.9122319, "event": "warmed", "seconds": 2.900007530115545e-06}
+{"t": 112184.6222852, "event": "intent", "version": 1, "text": "Click continue.", "final": true}
+{"t": 112184.6241807, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.001077999986591749}
+{"t": 112184.624187, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 5.299996701069176e-06}
+{"t": 112184.9338693, "event": "first_token", "call_id": 1}
+{"t": 112184.9641488, "event": "call_end", "call_id": 1}
+{"t": 112184.9648429, "event": "act", "action": "click", "label": "Continue", "x": 976, "y": 435, "moved": false}
+{"t": 112186.1066114, "event": "page_saw", "voice_ended": 112184.2395293, "clicks": [{"type": "click", "task": "popup", "run": "baseline1", "page_ms": 1798092915964, "target": "", "x": 780, "y": 348, "form": {}, "t": 112184.9784355}], "inputs": [], "popups": [{"type": "popup_shown", "task": "popup", "run": "baseline1", "page_ms": 1798092915737, "t": 112184.7512395}]}

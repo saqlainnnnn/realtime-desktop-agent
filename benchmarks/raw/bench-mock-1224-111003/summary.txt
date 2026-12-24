@@ -1,0 +1,55 @@
+static / baseline  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 728 ms, range 728 to 728, all [728]
+  whole task: median 728 ms, range 728 to 728, all [728]
+  median ms: hear 382, capture 5, first token 298, reply to action 31
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+static / agent  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 700 ms, range 700 to 700, all [700]
+  whole task: median 700 ms, range 700 to 700, all [700]
+  median ms: hear 368, first token 304, reply to action 18
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+form / baseline  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 870 ms, range 870 to 870, all [870]
+  whole task: median 882 ms, range 882 to 882, all [882]
+  median ms: hear 415, capture 5, first token 292, reply to action 110
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+form / agent  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 773 ms, range 773 to 773, all [773]
+  whole task: median 790 ms, range 790 to 790, all [790]
+  median ms: hear 406, first token 298, reply to action 33
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+form / one-action  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 888 ms, range 888 to 888, all [888]
+  whole task, free-limit waits subtracted: median 1828 ms, range 1828 to 1828, all [1828]
+  median ms: hear 404, capture 5, first token 325, reply to action 122
+  4 calls, 0 tokens in, 0 out, $0.0000 at list price (4 cancelled call(s) estimated)
+moving / baseline  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 733 ms, range 733 to 733, all [733]
+  whole task: median 733 ms, range 733 to 733, all [733]
+  median ms: hear 372, capture 5, first token 322, reply to action 28
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+moving / agent  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 758 ms, range 758 to 758, all [758]
+  whole task: median 758 ms, range 758 to 758, all [758]
+  median ms: hear 385, first token 315, reply to action 50
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+popup / baseline  (FAKE MODEL): 0/1 succeeded, 1 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  1 calls, 0 tokens in, 0 out, $0.0000 at list price (1 cancelled call(s) estimated)
+  1 run(s) not timed: no correct action, or held up by the free limit
+popup / agent  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 1021 ms, range 1021 to 1021, all [1021]
+  whole task: median 1444 ms, range 1444 to 1444, all [1444]
+  median ms: hear 364, first token 299, reply to action 2
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price (3 cancelled call(s) estimated)
+changed / baseline  (FAKE MODEL): 0/1 succeeded, 1 wrong clicks
+  first correct action: median 727 ms, range 727 to 727, all [727]
+  whole task: no valid times
+  median ms: hear 379, capture 5, first token 310, reply to action 31
+  2 calls, 0 tokens in, 0 out, $0.0000 at list price (2 cancelled call(s) estimated)
+changed / agent  (FAKE MODEL): 1/1 succeeded, 0 wrong clicks
+  first correct action: median 723 ms, range 723 to 723, all [723]
+  whole task: median 723 ms, range 723 to 723, all [723]
+  median ms: hear 399, first token 296, reply to action 17
+  2 calls, 0 tokens in, 0 out, $0.0000 at list price (2 cancelled call(s) estimated)

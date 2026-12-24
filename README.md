@@ -15,6 +15,8 @@ Most agents work in sequence: screenshot, wait for the full reply, act, repeat. 
 
 The final benchmark has not been run yet.
 
+[BENCHMARKS.md](BENCHMARKS.md) has every development run so far, including the failures, with the raw logs.
+
 ## How the benchmark works
 
 Both designs use the same model (Qwen 3.8 27B on Groq), prompt, numbered screenshots, speech service, voice recordings and page layouts. They take turns going first.

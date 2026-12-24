@@ -1,0 +1,143 @@
+[
+ {
+  "task": "static",
+  "want": [
+   "Archive"
+  ],
+  "ok": true,
+  "marks_ms": 29,
+  "first_token": 0.5234045999968657,
+  "first_command": 0.5502880999993067,
+  "tokens": [
+   1069,
+   20
+  ],
+  "total": 0.5829617999988841,
+  "reply": [
+   {
+    "action": "click",
+    "mark": 5,
+    "label": "Archive"
+   },
+   {
+    "action": "done"
+   }
+  ]
+ },
+ {
+  "task": "form",
+  "want": [
+   "name",
+   "email",
+   "city",
+   "Save"
+  ],
+  "ok": true,
+  "marks_ms": 14,
+  "first_token": 0.42328369998722337,
+  "first_command": 0.42934649999369867,
+  "tokens": [
+   1089,
+   79
+  ],
+  "total": 0.49194039999565575,
+  "reply": [
+   {
+    "action": "type",
+    "mark": 3,
+    "text": "Asha Rao",
+    "label": "Name"
+   },
+   {
+    "action": "type",
+    "mark": 5,
+    "text": "asha@example.com",
+    "label": "email"
+   },
+   {
+    "action": "type",
+    "mark": 6,
+    "text": "Pune",
+    "label": "city"
+   },
+   {
+    "action": "click",
+    "mark": 8,
+    "label": "Save"
+   },
+   {
+    "action": "done"
+   }
+  ]
+ },
+ {
+  "task": "moving",
+  "want": [
+   "Start"
+  ],
+  "ok": true,
+  "marks_ms": 16,
+  "first_token": 0.33561969999573193,
+  "first_command": 0.41389739999431185,
+  "tokens": [
+   1067,
+   20
+  ],
+  "total": 0.42601520000607707,
+  "reply": [
+   {
+    "action": "click",
+    "mark": 2,
+    "label": "Start"
+   },
+   {
+    "action": "done"
+   }
+  ]
+ },
+ {
+  "task": "popup",
+  "want": [
+   "Close"
+  ],
+  "ok": false,
+  "marks_ms": 15,
+  "first_token": 0.27300950000062585,
+  "tokens": [
+   1067,
+   6
+  ],
+  "total": 0.29410939999797847,
+  "first_command": 0.29410939999797847,
+  "reply": [
+   {
+    "action": "done"
+   }
+  ]
+ },
+ {
+  "task": "changed",
+  "want": [
+   "Green"
+  ],
+  "ok": true,
+  "marks_ms": 16,
+  "first_token": 0.47604019999562297,
+  "first_command": 0.5065532000007806,
+  "tokens": [
+   1073,
+   20
+  ],
+  "total": 0.564032700000098,
+  "reply": [
+   {
+    "action": "click",
+    "mark": 4,
+    "label": "Green"
+   },
+   {
+    "action": "done"
+   }
+  ]
+ }
+]

@@ -1,0 +1,33 @@
+{"event": "result", "task": "changed", "mode": "agent", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": true, "success": true, "clicked": ["Green"], "wrong_clicks": 0, "form": {}, "first_ms": 723, "task_ms": 723, "calls": 2, "refused": 0, "cut_short": 2, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 399, "first token": 296, "reply to action": 17}}
+{"t": 110150.4373411, "event": "warmed", "seconds": 2.1000014385208488e-06}
+{"t": 110150.6972135, "event": "listening"}
+{"t": 110151.7645671, "event": "speech_start", "joins": false}
+{"t": 110152.6707305, "event": "speech_end", "stopped_at": 110152.3707271}
+{"t": 110152.7386803, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 110152.7761125, "event": "intent", "version": 2, "text": "ClickBlue", "final": false}
+{"t": 110153.0899971, "event": "speech_start", "joins": true}
+{"t": 110153.5737714, "event": "intent", "version": 3, "text": "ClickBlue blue", "final": false}
+{"t": 110154.0098954, "event": "speech_end", "stopped_at": 110153.70989289999}
+{"t": 110154.0795199, "event": "intent", "version": 3, "text": "ClickBlue blue,", "final": true}
+{"t": 110154.081001, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 3, "model": "mock", "mocked": true, "quota_wait_s": 1.6999983927235007e-06}
+{"t": 110154.3679005, "event": "speech_start", "joins": true}
+{"t": 110154.3826669, "event": "first_token", "call_id": 1}
+{"t": 110154.399373, "event": "command", "call_id": 1, "action": "click"}
+{"t": 110154.3994991, "event": "command", "call_id": 1, "action": "done"}
+{"t": 110154.3995668, "event": "call_end", "call_id": 1}
+{"t": 110155.5194026, "event": "flushed", "count": 1, "reason": "intent changed"}
+{"t": 110155.519407, "event": "intent", "version": 4, "text": "ClickBlue blue, no", "final": false}
+{"t": 110155.5194688, "event": "outcome", "outcome": "stale_intent", "action": "click", "label": "Blue", "call_id": 1, "frame_id": 1, "version": 3}
+{"t": 110156.6005411, "event": "intent", "version": 5, "text": "ClickBlue blue, no, no fate,", "final": false}
+{"t": 110157.3716881, "event": "speech_end", "stopped_at": 110157.07168549999}
+{"t": 110157.4406117, "event": "intent", "version": 6, "text": "ClickBlue blue, no, no fate, click green", "final": false}
+{"t": 110157.4759773, "event": "intent", "version": 6, "text": "ClickBlue blue, no, no fate, click green.", "final": true}
+{"t": 110157.4768785, "event": "call_start", "call_id": 2, "frame_id": 1, "version": 6, "model": "mock", "mocked": true, "quota_wait_s": 1.3999961083754897e-06}
+{"t": 110157.7733357, "event": "first_token", "call_id": 2}
+{"t": 110157.788918, "event": "command", "call_id": 2, "action": "click"}
+{"t": 110157.7891061, "event": "command", "call_id": 2, "action": "done"}
+{"t": 110157.7891682, "event": "call_end", "call_id": 2}
+{"t": 110157.7904814, "event": "act", "action": "click", "label": "Green", "x": 622, "y": 416, "moved": false}
+{"t": 110157.7969222, "event": "outcome", "outcome": "ok", "action": "click", "label": "Green", "call_id": 2, "frame_id": 1, "version": 6}
+{"t": 110157.7969418, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 2, "frame_id": 1, "version": 6}
+{"t": 110158.9279825, "event": "page_saw", "voice_ended": 110157.07721850001, "clicks": [{"type": "click", "task": "changed", "run": "agent1", "page_ms": 1798090888785, "target": "Green", "x": 497, "y": 332, "form": {}, "t": 110157.7999967}], "inputs": [], "popups": []}

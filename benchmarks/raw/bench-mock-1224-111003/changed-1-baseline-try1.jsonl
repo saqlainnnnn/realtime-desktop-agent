@@ -1,0 +1,15 @@
+{"event": "result", "task": "changed", "mode": "baseline", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": true, "success": false, "clicked": ["Blue", "Green"], "wrong_clicks": 1, "form": {}, "first_ms": 727, "task_ms": null, "calls": 2, "refused": 0, "cut_short": 2, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 379, "capture": 5, "first token": 310, "reply to action": 31}}
+{"t": 110139.9817995, "event": "warmed", "seconds": 2.900007530115545e-06}
+{"t": 110143.7027004, "event": "intent", "version": 1, "text": "ClickBlue blue,", "final": true}
+{"t": 110143.7086693, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.005543999999645166}
+{"t": 110143.7086744, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 4.399989848025143e-06}
+{"t": 110144.0041518, "event": "first_token", "call_id": 1}
+{"t": 110144.0357636, "event": "call_end", "call_id": 1}
+{"t": 110144.0360687, "event": "act", "action": "click", "label": "Blue", "x": 950, "y": 400, "moved": false}
+{"t": 110147.0570872, "event": "intent", "version": 2, "text": "no, no fate, click green.", "final": true}
+{"t": 110147.0621163, "event": "stage", "call_id": 2, "name": "capture", "seconds": 0.004535800006124191}
+{"t": 110147.062121, "event": "call_start", "call_id": 2, "frame_id": 3, "version": 2, "model": "mock", "mocked": true, "quota_wait_s": 4.1000021155923605e-06}
+{"t": 110147.3717365, "event": "first_token", "call_id": 2}
+{"t": 110147.4021234, "event": "call_end", "call_id": 2}
+{"t": 110147.4025335, "event": "act", "action": "click", "label": "Green", "x": 622, "y": 416, "moved": false}
+{"t": 110148.5269748, "event": "page_saw", "voice_ended": 110146.67849620001, "clicks": [{"type": "click", "task": "changed", "run": "baseline1", "page_ms": 1798090875028, "target": "Blue", "x": 760, "y": 320, "form": {}, "t": 110144.0429087}, {"type": "click", "task": "changed", "run": "baseline1", "page_ms": 1798090878392, "target": "Green", "x": 497, "y": 332, "form": {}, "t": 110147.405295}], "inputs": [], "popups": []}

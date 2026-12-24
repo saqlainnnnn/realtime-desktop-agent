@@ -1,0 +1,70 @@
+[
+ {
+  "text": "Clegg Blue on on No. Clay Green.",
+  "want": [
+   "Green"
+  ],
+  "got": [
+   "Blue",
+   "Green"
+  ],
+  "ok": false,
+  "first_ms": 243,
+  "total_ms": 320,
+  "raw": "{\"action\":\"click\",\"mark\":4,\"label\":\"Blue\"}\n{\"action\":\"click\",\"mark\":2,\"label\":\"Green\"}\n{\"action\":\"done\"}"
+ },
+ {
+  "text": "Click blue no no fade click green.",
+  "want": [
+   "Green"
+  ],
+  "got": [
+   "Green"
+  ],
+  "ok": true,
+  "first_ms": 315,
+  "total_ms": 397,
+  "raw": "{\"action\":\"click\",\"mark\":2,\"label\":\"Green\"}\n{\"action\":\"done\"}"
+ },
+ {
+  "text": "Click blue then click red.",
+  "want": [
+   "Blue",
+   "Red"
+  ],
+  "got": [
+   "Blue",
+   "Red"
+  ],
+  "ok": true,
+  "first_ms": 607,
+  "total_ms": 691,
+  "raw": "{\"action\":\"click\",\"mark\":4,\"label\":\"Blue\"}\n{\"action\":\"click\",\"mark\":5,\"label\":\"Red\"}\n{\"action\":\"done\"}"
+ },
+ {
+  "text": "Click blue no, no, red. click green.",
+  "want": [
+   "Green"
+  ],
+  "got": [
+   "Green"
+  ],
+  "ok": true,
+  "first_ms": 305,
+  "total_ms": 369,
+  "raw": "{\"action\":\"click\",\"mark\":2,\"label\":\"Green\"}\n{\"action\":\"done\"}"
+ },
+ {
+  "text": "Click yellow no wait red.",
+  "want": [
+   "Red"
+  ],
+  "got": [
+   "Red"
+  ],
+  "ok": true,
+  "first_ms": 328,
+  "total_ms": 386,
+  "raw": "{\"action\":\"click\",\"mark\":5,\"label\":\"Red\"}\n{\"action\":\"done\"}"
+ }
+]

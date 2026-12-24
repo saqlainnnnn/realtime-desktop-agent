@@ -1,0 +1,49 @@
+{"event": "result", "task": "moving", "mode": "agent", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": false, "success": false, "clicked": [], "wrong_clicks": 0, "form": {}, "first_ms": null, "task_ms": null, "calls": 4, "refused": 1, "cut_short": 0, "tokens_in": 3528, "tokens_out": 54, "quota_wait_ms": 21004, "stages": {}}
+{"t": 110405.5560298, "event": "warmed", "seconds": 0.28298809999250807}
+{"t": 110406.534661, "event": "listening"}
+{"t": 110407.6912468, "event": "speech_start", "joins": false}
+{"t": 110408.5941777, "event": "speech_end", "stopped_at": 110408.29417339999}
+{"t": 110408.6331979, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 110408.6735201, "event": "intent", "version": 2, "text": "Click Start", "final": true}
+{"t": 110408.6903072, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.015629800007445738}
+{"t": 110408.6903173, "event": "call_start", "call_id": 1, "frame_id": 89, "version": 2, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.0000006770715117e-06}
+{"t": 110408.6951054, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.004767599995830096}
+{"t": 110408.8863052, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.19120349999866448}
+{"t": 110408.9684016, "event": "first_token", "call_id": 1}
+{"t": 110408.992161, "event": "command", "call_id": 1, "action": "click"}
+{"t": 110409.0087714, "event": "usage", "call_id": 1, "input_tokens": 1176, "output_tokens": 20, "cached_tokens": 0}
+{"t": 110409.0088206, "event": "command", "call_id": 1, "action": "done"}
+{"t": 110409.0088325, "event": "call_end", "call_id": 1}
+{"t": 110409.009357, "event": "target_lost", "call_id": 1, "reason": "best match looks different"}
+{"t": 110409.009367, "event": "flushed", "count": 1, "reason": "target lost"}
+{"t": 110409.0093736, "event": "outcome", "outcome": "stale_target", "action": "click", "label": "Start", "call_id": 1, "frame_id": 89, "version": 2}
+{"t": 110409.0293424, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.019485899989376776}
+{"t": 110409.0293533, "event": "call_start", "call_id": 2, "frame_id": 102, "version": 2, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 1.5999976312741637e-06}
+{"t": 110409.0442055, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.01482929999474436}
+{"t": 110409.1149197, "event": "call_error", "call_id": 2, "error": "ProviderError('HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5410, Requested 2456. Please try again in 7.422857142s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/')", "attempt": 1}
+{"t": 110409.1149385, "event": "waiting_for_quota", "seconds": 8.0}
+{"t": 110417.1309157, "event": "stage", "call_id": 3, "name": "marks", "seconds": 0.01552639999135863}
+{"t": 110417.1309261, "event": "call_start", "call_id": 3, "frame_id": 358, "version": 2, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 0.0019470999977784231}
+{"t": 110417.1348193, "event": "stage", "call_id": 3, "name": "encode", "seconds": 0.003874400004860945}
+{"t": 110417.3406561, "event": "stage", "call_id": 3, "name": "headers", "seconds": 0.20583829999668524}
+{"t": 110417.4760822, "event": "first_token", "call_id": 3}
+{"t": 110417.529931, "event": "usage", "call_id": 3, "input_tokens": 1176, "output_tokens": 14, "cached_tokens": 0}
+{"t": 110417.5299756, "event": "command", "call_id": 3, "action": "click"}
+{"t": 110417.5299881, "event": "call_end", "call_id": 3}
+{"t": 110417.5492071, "event": "target_lost", "call_id": 3, "reason": "best match looks different"}
+{"t": 110417.5492288, "event": "outcome", "outcome": "stale_target", "action": "click", "label": "Start", "call_id": 3, "frame_id": 358, "version": 2}
+{"t": 110417.5498038, "event": "waiting_for_quota", "seconds": 21.0}
+{"t": 110438.5686641, "event": "stage", "call_id": 4, "name": "marks", "seconds": 0.016288999991957098}
+{"t": 110438.5686759, "event": "call_start", "call_id": 4, "frame_id": 1042, "version": 2, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 21.002142599987565}
+{"t": 110438.5724026, "event": "stage", "call_id": 4, "name": "encode", "seconds": 0.0037084999930812046}
+{"t": 110438.787235, "event": "stage", "call_id": 4, "name": "headers", "seconds": 0.21483399999851827}
+{"t": 110438.9030747, "event": "first_token", "call_id": 4}
+{"t": 110438.9463731, "event": "command", "call_id": 4, "action": "click"}
+{"t": 110438.9635484, "event": "usage", "call_id": 4, "input_tokens": 1176, "output_tokens": 20, "cached_tokens": 0}
+{"t": 110438.9635896, "event": "command", "call_id": 4, "action": "done"}
+{"t": 110438.9636007, "event": "call_end", "call_id": 4}
+{"t": 110438.9641956, "event": "target_lost", "call_id": 4, "reason": "best match looks different"}
+{"t": 110438.9646197, "event": "gave_up", "reason": "the target keeps changing", "label": "Start"}
+{"t": 110438.9646225, "event": "flushed", "count": 1, "reason": "finished"}
+{"t": 110438.9646289, "event": "outcome", "outcome": "gave_up", "action": "click", "label": "Start", "call_id": 4, "frame_id": 1042, "version": 2}
+{"t": 110439.2994266, "event": "page_saw", "voice_ended": 110408.2946655, "clicks": [], "inputs": [], "popups": []}

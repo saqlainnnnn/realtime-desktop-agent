@@ -1,0 +1,9 @@
+{"event": "result", "task": "static", "mode": "baseline", "run": 1, "seed": 1001, "error": "", "killed": false, "mocked": true, "success": true, "clicked": ["Archive"], "wrong_clicks": 0, "first_ms": 396, "task_ms": 396, "calls": 1, "calls_without_usage": 1, "tokens_in": 0, "tokens_out": 0, "list_price_usd": 0.0, "quota_wait_ms": 0, "refused": 0}
+{"t": 108470.0660194, "event": "warmed", "seconds": 2.3999891709536314e-06}
+{"t": 108471.8680134, "event": "intent", "version": 1, "text": "Click the Archive button", "final": true}
+{"t": 108471.8706187, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.001763099993695505}
+{"t": 108471.87063, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 9.900002623908222e-06}
+{"t": 108472.1746655, "event": "first_token", "call_id": 1}
+{"t": 108472.2525991, "event": "call_end", "call_id": 1}
+{"t": 108472.2531403, "event": "act", "action": "click", "label": "Archive", "x": 950, "y": 400, "moved": false}
+{"t": 108472.5666189, "event": "page_saw", "clicks": [{"type": "click", "task": "static", "run": "baseline1", "page_ms": 1798089203249, "target": "Archive", "x": 760, "y": 320, "form": {}, "t": 108472.263662}]}

@@ -1,0 +1,6 @@
+{"event": "result", "task": "static", "mode": "agent", "run": 2, "seed": 1002, "error": "", "killed": true, "mocked": false, "success": false, "clicked": [], "wrong_clicks": 0, "first_ms": null, "task_ms": null, "calls": 0, "calls_without_usage": 0, "tokens_in": 0, "tokens_out": 0, "list_price_usd": 0.0, "quota_wait_ms": 0, "refused": 0}
+{"t": 108543.2886331, "event": "warmed", "seconds": 0.29776799998944625}
+{"t": 108543.4022724, "event": "intent", "version": 1, "text": "Click the Archive button", "final": true}
+{"t": 108543.4026562, "event": "wrong_screen", "covered_by": "Shell_TrayWnd at 38,1058"}
+{"t": 108543.4026579, "event": "killed"}
+{"t": 108543.7025063, "event": "page_saw", "clicks": []}

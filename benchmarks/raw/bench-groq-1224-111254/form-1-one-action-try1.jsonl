@@ -1,0 +1,18 @@
+{"event": "result", "task": "form", "mode": "one-action", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": false, "success": false, "clicked": [], "wrong_clicks": 0, "form": {}, "first_ms": 883, "task_ms": null, "calls": 2, "refused": 1, "cut_short": 0, "tokens_in": 1190, "tokens_out": 58, "quota_wait_ms": 0, "stages": {"hear": 396, "capture": 6, "marks": 14, "encode": 3, "headers": 294, "first token": 0, "reply to action": 133}}
+{"t": 110333.9744832, "event": "warmed", "seconds": 0.2810530999995535}
+{"t": 110339.7696589, "event": "intent", "version": 1, "text": "Set the name to Asha, the city to Pune, then click Save.", "final": true}
+{"t": 110339.7759058, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.005795099990791641}
+{"t": 110339.7897688, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.01385659999505151}
+{"t": 110339.7897725, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 5.2000104915350676e-06}
+{"t": 110339.7932205, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.003429599993978627}
+{"t": 110340.0874924, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.29427250000298955}
+{"t": 110340.0878668, "event": "first_token", "call_id": 1}
+{"t": 110340.220395, "event": "usage", "call_id": 1, "input_tokens": 1190, "output_tokens": 58, "cached_tokens": 0}
+{"t": 110340.2204072, "event": "call_end", "call_id": 1}
+{"t": 110340.2212413, "event": "act", "action": "type", "label": "Name", "x": 895, "y": 185, "moved": false}
+{"t": 110340.3210078, "event": "stage", "call_id": 2, "name": "capture", "seconds": 0.005261300000711344}
+{"t": 110340.3350788, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.014066699994145893}
+{"t": 110340.3350827, "event": "call_start", "call_id": 2, "frame_id": 3, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 5.999987479299307e-06}
+{"t": 110340.3395933, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.004488999999011867}
+{"t": 110340.4066726, "event": "call_error", "call_id": 2, "error": "ProviderError('HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6976, Requested 2475. Please try again in 21.008571428s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com')", "attempt": 1}
+{"t": 110341.2445959, "event": "page_saw", "voice_ended": 110339.3738058, "clicks": [{"type": "click", "task": "form", "run": "one-action1", "page_ms": 1798091071217, "target": "field", "x": 716, "y": 148, "form": {"name": "", "email": "", "city": ""}, "t": 110340.2551581}], "inputs": [{"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798091071241, "name": "name", "value": "A", "t": 110340.2566462}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798091071244, "name": "name", "value": "As", "t": 110340.257827}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798091071245, "name": "name", "value": "Ash", "t": 110340.2585864}, {"type": "input", "task": "form", "run": "one-action1", "page_ms": 1798091071246, "name": "name", "value": "Asha", "t": 110340.2613602}], "popups": []}

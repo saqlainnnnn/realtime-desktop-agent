@@ -1,0 +1,20 @@
+moving / baseline  (FAKE MODEL): 3/3 succeeded, 0 wrong clicks
+  first correct action: median 738 ms, range 734 to 740, all [734, 738, 740]
+  whole task: median 738 ms, range 734 to 740, all [734, 738, 740]
+  median ms: hear 384, capture 6, first token 306, reply to action 26
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price
+moving / agent  (FAKE MODEL): 3/3 succeeded, 0 wrong clicks
+  first correct action: median 879 ms, range 798 to 943, all [943, 879, 798]
+  whole task: median 879 ms, range 798 to 943, all [943, 879, 798]
+  median ms: hear 374, first token 333, reply to action 90
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price
+popup / baseline  (FAKE MODEL): 0/3 succeeded, 3 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price
+  3 run(s) not timed: no correct action, or held up by the free limit
+popup / agent  (FAKE MODEL): 3/3 succeeded, 0 wrong clicks
+  first correct action: median 1026 ms, range 1021 to 1037, all [1037, 1026, 1021]
+  whole task: median 1447 ms, range 1444 to 1450, all [1444, 1450, 1447]
+  median ms: hear 367, first token 296, reply to action 19
+  9 calls, 0 tokens in, 0 out, $0.0000 at list price

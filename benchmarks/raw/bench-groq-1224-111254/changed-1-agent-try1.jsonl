@@ -1,0 +1,34 @@
+{"event": "result", "task": "changed", "mode": "agent", "run": 1, "seed": 1001, "error": "TimeoutError()", "killed": false, "invalid": "", "mocked": false, "success": false, "clicked": [], "wrong_clicks": 0, "form": {}, "first_ms": null, "task_ms": null, "calls": 2, "refused": 1, "cut_short": 0, "tokens_in": 1178, "tokens_out": 20, "quota_wait_ms": 0, "stages": {}}
+{"t": 110632.2779579, "event": "warmed", "seconds": 0.28592849998676684}
+{"t": 110632.5536826, "event": "listening"}
+{"t": 110633.6316453, "event": "speech_start", "joins": false}
+{"t": 110634.5216872, "event": "speech_end", "stopped_at": 110634.2216851}
+{"t": 110634.5881622, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 110634.6260776, "event": "intent", "version": 2, "text": "ClickBlue", "final": false}
+{"t": 110634.9431921, "event": "speech_start", "joins": true}
+{"t": 110635.4275412, "event": "intent", "version": 3, "text": "ClickBlue blue", "final": false}
+{"t": 110635.8642279, "event": "speech_end", "stopped_at": 110635.564225}
+{"t": 110635.9336313, "event": "intent", "version": 3, "text": "ClickBlue blue,", "final": true}
+{"t": 110635.9476889, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.013413500011665747}
+{"t": 110635.9476997, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 3, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.1000014385208488e-06}
+{"t": 110635.951098, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.0033811000030254945}
+{"t": 110636.149045, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.1979424999881303}
+{"t": 110636.221122, "event": "speech_start", "joins": true}
+{"t": 110636.2777599, "event": "first_token", "call_id": 1}
+{"t": 110636.3484464, "event": "command", "call_id": 1, "action": "click"}
+{"t": 110636.3729228, "event": "usage", "call_id": 1, "input_tokens": 1178, "output_tokens": 20, "cached_tokens": 0}
+{"t": 110636.372956, "event": "command", "call_id": 1, "action": "done"}
+{"t": 110636.372967, "event": "call_end", "call_id": 1}
+{"t": 110637.3781168, "event": "flushed", "count": 1, "reason": "intent changed"}
+{"t": 110637.3781224, "event": "intent", "version": 4, "text": "ClickBlue blue, no", "final": false}
+{"t": 110637.3782641, "event": "outcome", "outcome": "stale_intent", "action": "click", "label": "Blue", "call_id": 1, "frame_id": 1, "version": 3}
+{"t": 110638.4559834, "event": "intent", "version": 5, "text": "ClickBlue blue, no, no fate,", "final": false}
+{"t": 110639.2341433, "event": "speech_end", "stopped_at": 110638.9341403}
+{"t": 110639.3023603, "event": "intent", "version": 6, "text": "ClickBlue blue, no, no fate, click green", "final": false}
+{"t": 110639.3390075, "event": "intent", "version": 6, "text": "ClickBlue blue, no, no fate, click green.", "final": true}
+{"t": 110639.353499, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.013848200003849342}
+{"t": 110639.3535095, "event": "call_start", "call_id": 2, "frame_id": 1, "version": 6, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.0000006770715117e-06}
+{"t": 110639.3568135, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.0032878000056371093}
+{"t": 110639.4223437, "event": "call_error", "call_id": 2, "error": "ProviderError('HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_...` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199113, Requested 2486. Please try again in 11m30.768s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings')", "attempt": 1}
+{"t": 110639.4223567, "event": "waiting_for_quota", "seconds": 691.0}
+{"t": 110677.3991313, "event": "page_saw", "voice_ended": 110638.9336871, "clicks": [], "inputs": [], "popups": []}
