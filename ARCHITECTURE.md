@@ -2,8 +2,6 @@
 
 You speak, and the agent clicks and types on your real Windows screen. The goal is under one second from the end of speech to the first correct click or keystroke.
 
-> **Status:** draft. All four loops are built, including voice. The full path from speech to click has not been benchmarked yet.
-
 ## Overview
 
 A traditional agent does one thing at a time: take a screenshot, wait for the full reply, act, repeat. Every wait adds up. This agent runs four loops at once, so it can prepare an answer while you are still talking and act on the first command while the rest is still arriving.
@@ -52,8 +50,8 @@ There is one frame slot, not a queue. A new frame replaces the old one, so the m
 Just before a click, the agent captures the screen again and compares a 48-pixel square around the target with what the model saw.
 
 - **Same:** click.
-- **Moved:** search up to 200 pixels around it, and click the new position.
-- **Gone, covered, relabelled, or two identical matches:** do not click. Drop the rest of that plan and ask the model again.
+- **Moved:** search up to 200 pixels around it, and click the new position. One pixel of blur is forgiven, because with display scaling Windows draws the same text slightly differently at every position.
+- **Gone, covered, relabelled, or two identical matches:** do not click. Drop the rest of that plan and ask the model again, telling it which target was lost and that a popup may be covering it.
 
 If the target is lost three times in a row, for example inside a playing video, the agent gives up instead of using up quota.
 
@@ -62,6 +60,8 @@ If the target is lost three times in a row, for example inside a playing video, 
 New words raise the instruction version. That cancels the model call in progress and empties the queue. Commands that slip through are rejected because their version is old.
 
 If you speak again within about two seconds, your words are added to the last instruction instead of replacing it: "Click Blue" becomes "Click Blue no wait, click Green". The model is also told what has already been done, so it does not repeat it. Saying "stop" or "never mind" cancels at once, without asking the model.
+
+Clicks and typing are held while you are speaking, since the next word may change them. A single word never counts as an instruction: "Click" was once heard as "Cliff" and acted on.
 
 ```mermaid
 sequenceDiagram
@@ -90,7 +90,8 @@ sequenceDiagram
 - Small changes such as a blinking caret or a ticking clock are ignored.
 - With voice, the model is called only when you pause. Calling it on every partial transcript is supported, but in our recordings the last word rarely arrived early enough to help, and each call uses scarce quota.
 - If the model says "done" before anything has been done, it is asked once more, and then believed.
-- A calls-per-minute cap limits the worst case. Cancelled calls count towards it.
+- A calls-per-minute cap limits the worst case. Cancelled calls count towards it. It refills steadily, as the provider's own limit does, and if the provider refuses a call, its waiting time replaces our estimate. An on-screen countdown shows the wait; it is left out of the agent's screenshots.
+- If a fresh look only leads the model to repeat its last click, the repeat is ignored.
 - Screenshots are shrunk to 1280 pixels wide, and the fixed part of the prompt comes first so providers that cache prompts can reuse it.
 
 ## Safety
@@ -100,13 +101,14 @@ sequenceDiagram
 - **Risky actions ask first:** anything that looks like send, delete or pay waits for `F8` (yes) or `F9` (no). No answer means no action. The target is checked again after you approve.
 - **Model output is not trusted.** Unknown actions, numbers that are not on the screen, unlabelled clicks and hidden Enter presses inside typed text are rejected.
 - **If any loop crashes, the agent stops.**
+- **On the test pages, the page must be in front.** This is checked before every screenshot sent and every click. If another window covers it, the agent stops.
 
 ## Decisions and trade-offs
 
 | Chose | Instead of | Why | What it costs us |
 |---|---|---|---|
 | Everything on one machine | WebRTC | Capture and control run on the same PC, so there is nothing to stream between machines | Remote control would need a transport added |
-| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About a third of the delay to the first command | Needs numbered buttons, and the free tier allows only 100 calls a day |
+| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About a third of the delay to the first command | Needs numbered buttons, and the free tier allows only about 80 of our calls a day and 2 a minute |
 | Numbered buttons | Asking the model for coordinates | Turns pointing, which the fast model is bad at, into reading, which it is good at | It can only click what our button finder spots |
 | Pixels only | Windows accessibility tree | Works in any app, and matches "sees your screen" | We have to find the buttons ourselves |
 | Comparing pixels before a click | Asking the model again | Takes milliseconds instead of another call | Cannot understand meaning, only appearance |
@@ -120,6 +122,7 @@ sequenceDiagram
 
 ## Known limits
 
+- **It is only as good as what it hears.** "Click Blue, no wait, click Green" was once transcribed as "Clegg Blue on on No. Clay Green", and the agent clicked both. The model is told that words may be misheard and that a "no" cancels what came before, which fixed clearer transcripts but not that one.
 - **It does not check its own work.** The model may say "done" before seeing the result. A second look would cost another call per task. The benchmark is not fooled, because the test page decides success.
 - **A small gap remains** between the last check and the click. A button that moves in those few milliseconds can still be missed.
 - **The button finder misses things on busy pages.** It found all 80 buttons and fields on our test pages. On Wikipedia it missed most links inside paragraphs, and on Hacker News the whole menu bar.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** in progress: the search for a moved target went from 28 ms to 7 ms
 
 - [ ] Each change names the measurement that motivated it
 - [ ] Each change has a before and after, including changes that did not help

@@ -4,11 +4,11 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Same model, prompt, image size and page layouts for both
-- [ ] Baseline and agent runs alternate
-- [ ] Latency runs from the end of the instruction to the first correct click or keystroke
-- [ ] Success and wrong clicks come from the page's own events
-- [ ] Failed runs are kept in the raw log
-- [ ] Quota waits are reported separately from latency
+- [x] Same model, prompt, image size and page layouts for both
+- [x] Baseline and agent runs alternate
+- [x] Latency runs from the end of the instruction to the first correct click or keystroke
+- [x] Success and wrong clicks come from the page's own events
+- [x] Failed runs are kept in the raw log
+- [x] Quota waits are reported separately from latency

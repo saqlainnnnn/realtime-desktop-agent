@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** built, and run once with Groq. That run led to fixes for the moving button, the popup and the free-tier limit, which still need a Groq run
 
 - [ ] Time split by stage: capture, encode, network, first token, first complete command, execute
 - [ ] The one-action-per-screenshot baseline runs on form fill
