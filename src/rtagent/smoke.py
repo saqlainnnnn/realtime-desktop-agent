@@ -71,6 +71,12 @@ async def quiet():
         print("kill hotkey: registered, and stops the agent")
 
 
+def shows_button(image, x, y):
+    """The button's own blue, just inside its left edge, where there is no text."""
+    b, g, r = (int(v) for v in image[y + 23, x + 8])
+    return abs(b - 0xA8) < 12 and abs(g - 0x5F) < 12 and abs(r - 0x2F) < 12
+
+
 async def live():
     server = PageServer()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
@@ -78,18 +84,23 @@ async def live():
                                    f"--user-data-dir={profile}", server.page("static", "smoke", 7)])
         try:
             await until(lambda: server.of("smoke", "ready"), 20)
-            await asyncio.sleep(1.5)  # let the full-screen animation finish
             ready = server.of("smoke", "ready")[-1]
-            x, y, w, h = (v * ready["dpr"] for v in ready["rects"]["Archive"])
-            async with desktop_agent(click_then_done(round(x + w / 2), round(y + h / 2), "Archive"),
+            x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
+            async with desktop_agent(click_then_done(x + w // 2, y + h // 2, "Archive"),
                                      live=True, cfg=FAST) as state:
-                await until(lambda: state.frame)
-                began = time.perf_counter()
-                state.set_instruction("click archive", True)
-                await until(lambda: finished(state) or state.killed)
-                await asyncio.sleep(0.3)
+                try:
+                    # The page reports ready before Windows has finished showing it.
+                    await until(lambda: state.frame and shows_button(state.frame.image, x, y))
+                    began = time.perf_counter()
+                    state.set_instruction("click archive", True)
+                    await until(lambda: state.killed or state.finished_version == state.intent_version)
+                    await asyncio.sleep(0.3)
+                except TimeoutError:
+                    print("timed out; button visible on screen:",
+                          bool(state.frame and shows_button(state.frame.image, x, y)))
                 clicks = server.of("smoke", "click")
                 state.log("page_saw", clicks=[{k: c[k] for k in ("target", "x", "y")} for c in clicks])
+                print("agent did:", [e["outcome"] for e in state.events if e["event"] == "outcome"])
                 print("page saw:", [c["target"] for c in clicks])
                 if clicks:
                     print(f"instruction to click: {(clicks[0]['t'] - began) * 1000:.0f} ms (MOCK model, 200 ms fake delay)")
