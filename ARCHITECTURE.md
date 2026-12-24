@@ -108,7 +108,7 @@ sequenceDiagram
 | Chose | Instead of | Why | What it costs us |
 |---|---|---|---|
 | Everything on one machine | WebRTC | Capture and control run on the same PC, so there is nothing to stream between machines | Remote control would need a transport added |
-| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About a third of the delay to the first command | Needs numbered buttons, and the free tier allows only about 80 of our calls a day and 2 a minute |
+| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About a third of the delay to the first command | Needs numbered buttons, and the free tier allows only about 60 of our calls a day and 2 a minute |
 | Numbered buttons | Asking the model for coordinates | Turns pointing, which the fast model is bad at, into reading, which it is good at | It can only click what our button finder spots |
 | Pixels only | Windows accessibility tree | Works in any app, and matches "sees your screen" | We have to find the buttons ourselves |
 | Comparing pixels before a click | Asking the model again | Takes milliseconds instead of another call | Cannot understand meaning, only appearance |

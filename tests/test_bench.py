@@ -2,7 +2,7 @@
 import asyncio
 
 from rtagent.baseline import run_baseline
-from rtagent.bench import TASKS, cost, counts_for_speed, drive_baseline, judge, out_of_quota, spread, stages, summary
+from rtagent.bench import TASKS, cost, counts_for_speed, drive_baseline, judge, out_of_quota, plan, spread, stages, summary
 from rtagent.cloud import ProviderError
 from rtagent.infer import RateLimiter
 from rtagent.provider import MockProvider
@@ -178,3 +178,15 @@ def test_waiting_for_two_calls_uses_neither():
         return wait, await r.acquire(), await r.acquire()
     waited, one, two = asyncio.run(go())
     assert 0.03 < waited < 0.12 and one < 0.02 and two < 0.02
+
+
+def test_a_stopped_benchmark_carries_on_with_what_is_missing():
+    everything = plan(["static", "form"], ["baseline", "agent"], 2, 1, [])
+    assert everything[:5] == [("static", 1, "baseline"), ("static", 1, "agent"), ("form", 1, "baseline"),
+                              ("form", 1, "agent"), ("form", 1, "one-action")]
+    assert everything[5:] == [("static", 2, "agent"), ("static", 2, "baseline"),
+                              ("form", 2, "agent"), ("form", 2, "baseline")]
+    row = lambda run, mode, invalid="": {"task": "static", "run": run, "mode": mode, "invalid": invalid, "killed": False}
+    done = [row(1, "baseline"), row(1, "agent", "the daily free limit")]
+    left = plan(["static"], ["baseline", "agent"], 1, 0, done)
+    assert left == [("static", 1, "agent")]  # an invalid run does not count, a failed one does

@@ -8,10 +8,12 @@ runs from the end of your voice to what the page itself saw. Every run is saved,
 the failed ones. Ctrl+Alt+Q stops everything."""
 import argparse
 import asyncio
+import hashlib
 import json
 import statistics
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -338,48 +340,79 @@ async def warm_up(provider, limiter: RateLimiter) -> None:
         limiter.refused(float(getattr(e, "retry_after", None) or 5))
 
 
+def code_version() -> str:
+    """Changes whenever anything that could affect a result does."""
+    files = sorted(p for p in (ROOT / "src" / "rtagent").rglob("*") if p.suffix in {".py", ".html"})
+    return hashlib.sha256(b"".join(p.read_bytes().replace(b"\r\n", b"\n") for p in files)).hexdigest()[:12]
+
+
+def load_results(folder: Path) -> list[dict]:
+    files = sorted(folder.glob("*-try*.jsonl"), key=lambda p: p.stat().st_mtime)
+    return [json.loads(p.read_text(encoding="utf-8").split("\n", 1)[0]) for p in files]
+
+
+def plan(tasks: list[str], designs: list[str], runs: int, one_action_runs: int,
+         results: list[dict]) -> list[tuple[str, int, str]]:
+    """What is still to do. Whole rounds, so stopping anywhere leaves both designs even."""
+    finished = {(r["task"], r["run"], r["mode"]) for r in results if not r["invalid"] and not r["killed"]}
+    todo = []
+    for run in range(1, runs + 1):
+        for task in tasks:
+            # Swap who goes first, so neither always gets the warmer connection.
+            order = [m for m in (MODES if run % 2 else MODES[::-1]) if m in designs]
+            if task == "form" and run <= one_action_runs:
+                order.append("one-action")
+            todo += [(task, run, mode) for mode in order if (task, run, mode) not in finished]
+    return todo
+
+
 async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", choices=["mock", "groq", "gemini"], default="mock")
     p.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+    p.add_argument("--designs", nargs="+", choices=MODES, default=list(MODES))
     p.add_argument("--runs", type=int, default=1, help="per task, for each design")
-    p.add_argument("--no-one-action", action="store_true", help="skip the one-action baseline on the form")
+    p.add_argument("--one-action-runs", type=int, default=1, help="of the one-action baseline, on the form")
+    p.add_argument("--resume", help="name of a folder in runs/ to carry on with, e.g. after the daily limit")
     a = p.parse_args()
     load_keys(ROOT)
+    folder = ROOT / "runs" / (a.resume or f"bench-{a.model}-{time.strftime('%m%d-%H%M%S')}")
+    about = {"model": a.model, "code": code_version()}
+    if a.resume:
+        before = json.loads((folder / "about.json").read_text(encoding="utf-8"))
+        if before != about:
+            raise SystemExit(f"Not the same benchmark any more: it was {before}, now {about}. Start a new one.")
+    else:
+        folder.mkdir(parents=True)
+        (folder / "about.json").write_text(json.dumps(about), encoding="utf-8")
+    results = load_results(folder)
+    todo = plan(a.tasks, a.designs, a.runs, a.one_action_runs, results)
     provider = None if a.model == "mock" else make_provider(a.model)
     limiter = RateLimiter(FREE_CALLS_PER_MIN if provider else 1000)
-    folder = ROOT / "runs" / f"bench-{a.model}-{time.strftime('%m%d-%H%M%S')}"
-    folder.mkdir(parents=True)
-    results, timer = [], WaitTimer()
-    print(f"{KILL_KEY} stops everything. Please leave the mouse alone.")
+    timer = WaitTimer()
+    print(f"{KILL_KEY} stops everything. Please leave the mouse alone. {len(todo)} runs to do.")
     try:
-        if provider:
+        if provider and todo:
             await warm_up(provider, limiter)
-        for task in a.tasks:
-            for run in range(1, a.runs + 1):
-                # Swap who goes first, so neither always gets the warmer connection.
-                order = MODES if run % 2 else MODES[::-1]
-                if task == "form" and not a.no_one_action:
-                    order += ("one-action",)
-                for mode in order:
-                    for attempt in (1, 2):  # an invalid run is repeated once
-                        r, events = await one_run(mode, task, run, provider, limiter, timer)
-                        results.append(r)
-                        # Saved after every run, so stopping early loses nothing.
-                        (folder / f"{task}-{run}-{mode}-try{attempt}.jsonl").write_text(
-                            "".join(json.dumps(e) + "\n" for e in [{"event": "result", **r}, *events]),
-                            encoding="utf-8")
-                        verdict = "INVALID" if r["invalid"] else "ok" if r["success"] else "FAILED"
-                        print(f"  {task} {run} {mode}: {verdict}, first {r['first_ms']} ms, task {r['task_ms']} ms, "
-                              f"clicked {r['clicked']} {r['invalid']}{r['error']}", flush=True)
-                        if r["killed"]:
-                            print("stopped early")
-                            return
-                        if out_of_quota(events):
-                            print("the daily free limit is used up, stopping")
-                            return
-                        if not r["invalid"]:
-                            break
+        for task, run, mode in todo:
+            for _ in range(2):  # an invalid run is repeated once
+                r, events = await one_run(mode, task, run, provider, limiter, timer)
+                results.append(r)
+                # Saved after every run, so stopping early loses nothing.
+                attempt = 1 + len(list(folder.glob(f"{task}-{run}-{mode}-try*.jsonl")))
+                (folder / f"{task}-{run}-{mode}-try{attempt}.jsonl").write_text(
+                    "".join(json.dumps(e) + "\n" for e in [{"event": "result", **r}, *events]), encoding="utf-8")
+                verdict = "INVALID" if r["invalid"] else "ok" if r["success"] else "FAILED"
+                print(f"  {task} {run} {mode}: {verdict}, first {r['first_ms']} ms, task {r['task_ms']} ms, "
+                      f"clicked {r['clicked']} {r['invalid']}{r['error']}", flush=True)
+                if r["killed"]:
+                    print("stopped early")
+                    return
+                if out_of_quota(events):
+                    print(f"The daily free limit is used up. Carry on later with --resume {folder.name}")
+                    return
+                if not r["invalid"]:
+                    break
     finally:
         timer.close()
         if provider:
@@ -388,8 +421,6 @@ async def main() -> None:
             text = summary(results)
             (folder / "summary.txt").write_text(text + "\n", encoding="utf-8")
             print(text)
-            if provider and provider.calls_left:
-                print("calls left today, says the provider:", provider.calls_left)
             print("logs:", folder)
 
 

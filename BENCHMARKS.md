@@ -13,6 +13,17 @@ Every benchmark so far, newest first, including the failures. The [README](READM
 
 ## Real model
 
+### 24 Dec, 12:02: popup after the fix, 1 run each
+
+| Design | Result | What happened |
+|---|---|---|
+| Baseline | ❌ | Clicked the popup's empty area |
+| Agent | Invalid | The free tier's daily limit refused its first call, so the fix is still untested |
+
+Each call turned out to use about 3,200 tokens of the 200,000 a day, although Groq reports about 1,200. That allows about 60 calls a day, so the final benchmark has to be spread over several sittings. It now runs in whole rounds and can be resumed, but only on exactly the same code.
+
+Raw logs: [bench-groq-1224-120252](benchmarks/raw/bench-groq-1224-120252)
+
 ### 24 Dec, 11:12: all five tasks, recorded voice, 1 run each
 
 The agent did worse than the baseline: 2 of 5 tasks against 3 of 5.

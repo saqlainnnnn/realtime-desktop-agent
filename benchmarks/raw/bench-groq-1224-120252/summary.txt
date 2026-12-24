@@ -1,0 +1,6 @@
+popup / baseline: 0/1 succeeded, 1 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  1 calls, 1177 tokens in, 20 out, $0.0010 at list price
+  1 run(s) not timed: no correct action, or held up by the free limit
+popup / agent: run 1 invalid because of the daily free limit
