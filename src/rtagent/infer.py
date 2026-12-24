@@ -42,6 +42,13 @@ class RateLimiter:
         self._at = now
         return max(0.0, (1 - self._level) / self._rate)
 
+    async def ready(self, calls: float) -> float:
+        """Wait, without using any, until this many calls could start at once."""
+        began = time.perf_counter()
+        while self.delay() or self._level < min(calls, self.per_window) - 1e-6:
+            await asyncio.sleep(max(1e-3, (min(calls, self.per_window) - self._level) / self._rate))
+        return time.perf_counter() - began
+
     async def acquire(self) -> float:
         began = time.perf_counter()
         while (wait := self.delay()) > 1e-4:

@@ -118,7 +118,7 @@ class Executor:
             return "dry_run"
         s.lost_targets = 0
         s.log("act", action=c.action, label=c.label or c.key, x=c.x, y=c.y, moved=moved)
-        complete = await self._perform(c)
+        complete = await self.perform(c)
         s.last_action_ts = time.perf_counter()
         if not self._obsolete(c):
             if not c.reversible:
@@ -127,7 +127,7 @@ class Executor:
                              else f"{c.action} {c.label or c.key}".strip())
         return ("relocated" if moved else "ok") if complete else "interrupted"
 
-    async def _perform(self, c: Command) -> bool:
+    async def perform(self, c: Command) -> bool:
         b = self.backend
         if c.action == "move":
             b.move(c.x, c.y)

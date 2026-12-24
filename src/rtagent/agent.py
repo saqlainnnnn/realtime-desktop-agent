@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .commands import Command
 from .execute import Executor
-from .infer import InferConfig, InferLoop
+from .infer import InferConfig, InferLoop, RateLimiter
 from .observe import Observer
 from .provider import ModelProvider
 from .state import AgentState
@@ -38,10 +38,10 @@ class Approval:
 
 
 @asynccontextmanager
-async def desktop_agent(provider: ModelProvider, live: bool = False,
-                        cfg: InferConfig = InferConfig(), on_event=None, hide=None):
-    """Run the agent; set instructions on the yielded state. Dry-run unless live."""
-    from .win import Hotkeys, Screen, WindowsInput, make_dpi_aware
+async def desktop(provider: ModelProvider, on_event=None, hide=None):
+    """The screen, the kill key and a warm connection, with nothing acting yet.
+    Yields the state, the screen, the approval keys and start(loop)."""
+    from .win import Hotkeys, Screen, make_dpi_aware
     make_dpi_aware()
     state, approval = AgentState(on_event), Approval()
     loop = asyncio.get_running_loop()
@@ -55,13 +55,13 @@ async def desktop_agent(provider: ModelProvider, live: bool = False,
         await provider.warm()
         state.log("warmed", seconds=time.perf_counter() - began)
         screen = Screen(hide)
-        executor = Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live)
-        for part in (Observer(state, screen.capture), InferLoop(state, provider, cfg), executor):
+
+        def start(part) -> None:
             task = asyncio.create_task(part.run())
             # A dead loop must not leave the others acting without it.
             task.add_done_callback(lambda t: _loop_ended(state, t))
             tasks.append(task)
-        yield state
+        yield state, screen, approval, start
     finally:
         for t in tasks:
             t.cancel()
@@ -69,6 +69,18 @@ async def desktop_agent(provider: ModelProvider, live: bool = False,
         if screen:
             screen.close()
         hotkeys.close()
+
+
+@asynccontextmanager
+async def desktop_agent(provider: ModelProvider, live: bool = False, cfg: InferConfig = InferConfig(),
+                        on_event=None, hide=None, limiter: RateLimiter | None = None):
+    """Run the agent; set instructions on the yielded state. Dry-run unless live."""
+    from .win import WindowsInput
+    async with desktop(provider, on_event, hide) as (state, screen, approval, start):
+        start(Observer(state, screen.capture))
+        start(InferLoop(state, provider, cfg, limiter))
+        start(Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live))
+        yield state
 
 
 def _loop_ended(state: AgentState, task: asyncio.Task) -> None:
