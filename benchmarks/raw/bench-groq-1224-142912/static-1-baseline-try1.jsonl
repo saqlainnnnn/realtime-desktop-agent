@@ -1,0 +1,13 @@
+{"event": "result", "task": "static", "mode": "baseline", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Archive"], "wrong_clicks": 0, "form": {}, "first_ms": 946, "task_ms": 946, "calls": 1, "refused": 0, "cut_short": 0, "tokens_in": 1178, "tokens_out": 20, "quota_wait_ms": 0, "stages": {"hear": 361, "capture": 5, "marks": 35, "encode": 4, "headers": 264, "first token": 124, "reply to action": 142}}
+{"t": 17663.2017765, "event": "warmed", "seconds": 0.28890300000057323}
+{"t": 17668.0470629, "event": "intent", "version": 1, "text": "Click the archive button", "final": true}
+{"t": 17668.0527409, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.005439600001409417}
+{"t": 17668.087386, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.03463919999921927}
+{"t": 17668.0873921, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.9000002541579306e-06}
+{"t": 17668.0913121, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.00389789999826462}
+{"t": 17668.3548814, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.2635706000000937}
+{"t": 17668.4787952, "event": "first_token", "call_id": 1}
+{"t": 17668.6203048, "event": "usage", "call_id": 1, "input_tokens": 1178, "output_tokens": 20, "cached_tokens": 0}
+{"t": 17668.6203188, "event": "call_end", "call_id": 1}
+{"t": 17668.62094, "event": "act", "action": "click", "label": "Archive", "x": 950, "y": 400, "moved": false}
+{"t": 17669.6165275, "event": "page_saw", "voice_ended": 17667.6858713, "clicks": [{"type": "click", "task": "static", "run": "baseline1", "page_ms": 1798119826969, "target": "Archive", "x": 760, "y": 320, "form": {}, "t": 17668.6313819}], "inputs": [], "popups": []}

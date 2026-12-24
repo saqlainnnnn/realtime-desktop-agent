@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** in progress: the search for a moved target went from 28 ms to 7 ms
+**Status:** done: moved-target search from 28 ms to 7 ms, waits moved out of the runs
 
 - [ ] Each change names the measurement that motivated it
 - [ ] Each change has a before and after, including changes that did not help

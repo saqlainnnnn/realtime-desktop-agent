@@ -15,14 +15,29 @@ Every benchmark so far, newest first, including the failures. The [README](READM
 
 Real model, code version `42c796f70ae5`, frozen from here on. The plan is 5 rounds of all five tasks, plus one run of the one-action baseline on the form, spread over several sittings because of the free tier's daily limit. If the code has to change, this starts again and these runs move to the development section.
 
+**After round 1 of 5:** the agent passed 5 of 5 tasks, the baseline 3 of 5.
+
 | Task | Design | Succeeded | Wrong clicks | First correct action | Whole task | Free-tier wait taken out |
 |---|---|---|---|---|---|---|
-| Popup | Baseline | 0/1 | 1 | | | none |
-| Popup | Agent | 1/1 | 0 | 2,141 ms | 2,846 ms | 19.9 s in 1 run |
+| Static | Baseline | 1/1 | 0 | 946 ms | 946 ms | none |
+| Static | Agent | 1/1 | 0 | 803 ms | 803 ms | none |
+| Form | Baseline | 1/1 | 0 | 855 ms | 866 ms | none |
+| Form | Agent | 1/1 | 0 | 1,275 ms | 1,337 ms | none |
+| Moving | Baseline | 1/1 | 0 | 1,150 ms | 1,150 ms | none |
+| Moving | Agent | 1/1 | 0 | 824 ms | 824 ms | none |
+| Popup | Baseline | 0/1 | 1 |  |  | none |
+| Popup | Agent | 1/1 | 0 | 2,141 ms | 2,846 ms | 19.9 s in 1 run(s) |
+| Changed | Baseline | 0/1 | 1 | 884 ms |  | none |
+| Changed | Agent | 1/1 | 0 | 799 ms | 799 ms | none |
 
 **About the waits:** the free tier allows about 2 calls a minute and the popup takes the agent 3, so it always has to wait before the last one. That wait is taken out of the time and shown in its own column. The run really took 22.8 s. This rule was set after this first run and before any other, and applies to every task and design. Runs with a refused call count for success but are not timed.
 
-The first action was slow here because Groq took 918 ms to start its first answer, and the popup made a second call necessary.
+**What moved the times in round 1**
+
+- How long Groq took to start answering: 196 to 918 ms from call to call. It made the agent slower on the form (701 ms against 196) and the baseline slower on the moving button (526 ms against 217). One round cannot say which design is faster.
+- Popup: a second call was necessary, because the popup covered the first target.
+- Changed: the baseline's 884 ms is its click on Green, after it had already clicked Blue.
+- Moving: after its correct click, the agent looked again because the screen had changed. That cost one extra call and did nothing else.
 
 Raw logs: [bench-groq-1224-142912](benchmarks/raw/bench-groq-1224-142912)
 
