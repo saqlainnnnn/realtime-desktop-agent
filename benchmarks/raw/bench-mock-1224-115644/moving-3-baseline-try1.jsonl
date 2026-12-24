@@ -1,0 +1,9 @@
+{"event": "result", "task": "moving", "mode": "baseline", "run": 3, "seed": 1003, "error": "", "killed": false, "invalid": "", "mocked": true, "success": true, "clicked": ["Start"], "wrong_clicks": 0, "form": {}, "first_ms": 752, "task_ms": 752, "calls": 1, "refused": 0, "cut_short": 1, "tokens_in": 0, "tokens_out": 0, "quota_wait_ms": 0, "stages": {"hear": 391, "capture": 9, "first token": 309, "reply to action": 27}}
+{"t": 112903.0983138, "event": "warmed", "seconds": 0.010144700005184859}
+{"t": 112905.5813805, "event": "intent", "version": 1, "text": "Click Start", "final": true}
+{"t": 112905.5903801, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.008509000006597489}
+{"t": 112905.5903881, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "mock", "mocked": true, "quota_wait_s": 4.0000013541430235e-06}
+{"t": 112905.8994133, "event": "first_token", "call_id": 1}
+{"t": 112905.9254453, "event": "call_end", "call_id": 1}
+{"t": 112905.9263399, "event": "act", "action": "click", "label": "Start", "x": 845, "y": 274, "moved": false}
+{"t": 112907.0306954, "event": "page_saw", "voice_ended": 112905.19072439999, "clicks": [{"type": "click", "task": "moving", "run": "baseline3", "page_ms": 1798093636927, "target": "Start", "x": 676, "y": 219, "form": {}, "t": 112905.9427127}], "inputs": [], "popups": []}

@@ -1,0 +1,10 @@
+moving / baseline  (FAKE MODEL): 3/3 succeeded, 0 wrong clicks
+  first correct action: median 765 ms, range 752 to 805, all [805, 765, 752]
+  whole task: median 765 ms, range 752 to 805, all [805, 765, 752]
+  median ms: hear 391, capture 8, first token 313, reply to action 39
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price
+moving / agent  (FAKE MODEL): 3/3 succeeded, 0 wrong clicks
+  first correct action: median 725 ms, range 715 to 735, all [715, 735, 725]
+  whole task: median 725 ms, range 715 to 735, all [715, 735, 725]
+  median ms: hear 381, first token 306, reply to action 20
+  3 calls, 0 tokens in, 0 out, $0.0000 at list price

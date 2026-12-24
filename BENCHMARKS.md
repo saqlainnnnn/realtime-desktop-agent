@@ -55,6 +55,17 @@ Raw logs: [bench-groq-1224-104404](benchmarks/raw/bench-groq-1224-104404), [benc
 
 ## Fake model
 
+### 24 Dec, 11:56: moving button after speeding up the check, 3 runs each
+
+| Design | Succeeded | First action (median, all) |
+|---|---|---|
+| Baseline | 3/3 | 765 ms (805, 765, 752) |
+| Agent | 3/3 | 725 ms (715, 735, 725) |
+
+From receiving the command to clicking, the agent now takes 9 to 17 ms. In the 11:44 run it took 64 to 186 ms.
+
+Raw logs: [bench-mock-1224-115644](benchmarks/raw/bench-mock-1224-115644)
+
 ### 24 Dec, 11:44: moving and popup after the fixes, 3 runs each
 
 | Task | Design | Succeeded | First action (median) | Whole task (median) |
@@ -64,7 +75,7 @@ Raw logs: [bench-groq-1224-104404](benchmarks/raw/bench-groq-1224-104404), [benc
 | Popup | Baseline | 0/3 | | |
 | Popup | Agent | 3/3 | 1,026 ms | 1,447 ms |
 
-The agent is slower on the moving button because it checks where the button went before it clicks. That search has since been cut from 28 ms to 7 ms on a test picture, but not yet timed in a full run.
+The agent is slower on the moving button because it checks where the button went before it clicks. The search was then sped up, see 11:56 above.
 
 Raw logs: [bench-mock-1224-114420](benchmarks/raw/bench-mock-1224-114420)
 
