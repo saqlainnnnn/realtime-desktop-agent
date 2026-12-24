@@ -13,6 +13,7 @@
 const q = new URLSearchParams(location.search), task = q.get('task'), run = q.get('run') || '';
 let s = Number(q.get('seed') || 1);
 const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+rnd(); rnd(); // neighbouring seeds start out nearly identical
 const stage = document.getElementById('stage'), popup = document.getElementById('popup');
 const post = (type, data = {}) => fetch('/event', {method: 'POST', keepalive: true,
   body: JSON.stringify({type, task, run, page_ms: Date.now(), ...data})});
