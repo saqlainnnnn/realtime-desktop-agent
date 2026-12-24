@@ -13,7 +13,7 @@ Most agents work in sequence: screenshot, wait for the full reply, act, repeat. 
 
 ## Results
 
-The final benchmark has not been run yet.
+The final benchmark is running, in several sittings.
 
 [BENCHMARKS.md](BENCHMARKS.md) has every development run so far, including the failures, with the raw logs.
 
@@ -37,7 +37,7 @@ Both designs use the same model (Qwen 3.8 27B on Groq), prompt, numbered screens
 
 - **The clock** starts when the voice in the recording ends and stops when the page itself sees the first correct click or letter. Pointer movement does not count.
 - **Success and wrong clicks** come from the page's own events, never from the agent. Failed runs are kept.
-- **Free-tier waits** are not counted as speed. A run held up by the limit still counts for success, but not for timing. The one-action baseline makes several calls per run, so its waits are subtracted instead.
+- **Free-tier waits** between calls are taken out of the times and reported next to them, for both designs. A run in which Groq refused a call counts for success but is not timed.
 - **Invalid runs:** if another window covers the page, the run is logged as invalid and repeated once, for either design.
 - **Recordings:** one speaker. They are trimmed to remove silence and a stray noise, and two pauses in the form sentence are shortened to 0.2 s so it stays one instruction.
 - **Popup timing** was chosen so that the popup lands after both designs have taken their screenshot. It tests that case on purpose, and says nothing about how often it happens in real use.

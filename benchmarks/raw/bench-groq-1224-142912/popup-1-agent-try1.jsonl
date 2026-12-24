@@ -1,0 +1,39 @@
+{"event": "result", "task": "popup", "mode": "agent", "run": 1, "seed": 1001, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Close", "Continue"], "wrong_clicks": 0, "form": {}, "first_ms": 2141, "task_ms": 22795, "calls": 3, "refused": 0, "cut_short": 1, "tokens_in": 2391, "tokens_out": 34, "quota_wait_ms": 19949, "stages": {"hear": 363, "marks": 23, "encode": 7, "headers": 511, "first token": 111, "reply to action": 34}}
+{"t": 657.7776335, "event": "warmed", "seconds": 0.26375819999998384}
+{"t": 658.0683218, "event": "listening"}
+{"t": 659.1977914, "event": "speech_start", "joins": false}
+{"t": 660.3425576, "event": "speech_end", "stopped_at": 660.0425475000001}
+{"t": 660.4115842, "event": "intent", "version": 1, "text": "Click continue.", "final": true}
+{"t": 660.4241156, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.011880899999937355}
+{"t": 660.4241293, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.5000000505315256e-06}
+{"t": 660.4278395, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.0036882999999079402}
+{"t": 661.3462927, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.9184532000000445}
+{"t": 661.445444, "event": "first_token", "call_id": 1}
+{"t": 661.4763571, "event": "command", "call_id": 1, "action": "click"}
+{"t": 661.4834747, "event": "target_lost", "call_id": 1, "reason": "not found nearby"}
+{"t": 661.484206, "event": "outcome", "outcome": "stale_target", "action": "click", "label": "Continue", "call_id": 1, "frame_id": 1, "version": 1}
+{"t": 661.4927388, "event": "call_cancelled", "call_id": 1}
+{"t": 661.5175867, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.023069800000030227}
+{"t": 661.5176057, "event": "call_start", "call_id": 2, "frame_id": 3, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 3.4000000823652954e-06}
+{"t": 661.524395, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.006762799999933122}
+{"t": 662.0353559, "event": "stage", "call_id": 2, "name": "headers", "seconds": 0.5109654000000319}
+{"t": 662.1462837, "event": "first_token", "call_id": 2}
+{"t": 662.1781517, "event": "usage", "call_id": 2, "input_tokens": 1214, "output_tokens": 14, "cached_tokens": 0}
+{"t": 662.1781918, "event": "command", "call_id": 2, "action": "click"}
+{"t": 662.1782021, "event": "call_end", "call_id": 2}
+{"t": 662.1800946, "event": "act", "action": "click", "label": "Close", "x": 1202, "y": 573, "moved": false}
+{"t": 662.1863526, "event": "outcome", "outcome": "ok", "action": "click", "label": "Close", "call_id": 2, "frame_id": 3, "version": 1}
+{"t": 662.2838387, "event": "waiting_for_quota", "seconds": 19.9}
+{"t": 682.251018, "event": "stage", "call_id": 3, "name": "marks", "seconds": 0.017321799999990617}
+{"t": 682.2510386, "event": "call_start", "call_id": 3, "frame_id": 4, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 19.94851289999997}
+{"t": 682.2566644, "event": "stage", "call_id": 3, "name": "encode", "seconds": 0.00559449999991557}
+{"t": 682.5983685, "event": "stage", "call_id": 3, "name": "headers", "seconds": 0.3417073000000528}
+{"t": 682.7341371, "event": "first_token", "call_id": 3}
+{"t": 682.8370028, "event": "command", "call_id": 3, "action": "click"}
+{"t": 682.8386395, "event": "act", "action": "click", "label": "Continue", "x": 976, "y": 435, "moved": false}
+{"t": 682.8400813, "event": "outcome", "outcome": "ok", "action": "click", "label": "Continue", "call_id": 3, "frame_id": 4, "version": 1}
+{"t": 682.861492, "event": "usage", "call_id": 3, "input_tokens": 1177, "output_tokens": 20, "cached_tokens": 0}
+{"t": 682.8615472, "event": "command", "call_id": 3, "action": "done"}
+{"t": 682.8615662, "event": "call_end", "call_id": 3}
+{"t": 682.8621271, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 3, "frame_id": 4, "version": 1}
+{"t": 683.1830901, "event": "page_saw", "voice_ended": 660.0483314, "clicks": [{"type": "click", "task": "popup", "run": "agent1", "page_ms": 1798102820528, "target": "Close", "x": 961, "y": 458, "form": {}, "t": 662.1893875}, {"type": "click", "task": "popup", "run": "agent1", "page_ms": 1798102841181, "target": "Continue", "x": 780, "y": 348, "form": {}, "t": 682.8429785}], "inputs": [], "popups": [{"type": "popup_shown", "task": "popup", "run": "agent1", "page_ms": 1798102818882, "t": 660.5435}]}

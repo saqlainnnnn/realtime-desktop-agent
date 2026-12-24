@@ -2,7 +2,7 @@
 
 Every benchmark so far, newest first, including the failures. The [README](README.md#how-the-benchmark-works) explains the tasks and the rules.
 
-> **Final benchmark: not run yet.** Everything below is a development run on code that was still changing. The runs are small and must not be added together or quoted as the result.
+> **Final benchmark: in progress.** Everything below the next section is a development run on code that was still changing. Those runs are small and must not be added together or quoted as the result.
 
 **How to read it**
 
@@ -11,7 +11,22 @@ Every benchmark so far, newest first, including the failures. The [README](READM
 - **Fake model** runs always give the right answer after about 0.3 s. They test our code, not the AI, and are never mixed with real ones.
 - Machine: Windows 10 laptop, GTX 1650, 1920x1080 at 125% scaling. Model: Qwen 3.8 27B on Groq's free tier. Speech: Smallest AI Pulse.
 
-## Real model
+## Final benchmark (in progress)
+
+Real model, code version `42c796f70ae5`, frozen from here on. The plan is 5 rounds of all five tasks, plus one run of the one-action baseline on the form, spread over several sittings because of the free tier's daily limit. If the code has to change, this starts again and these runs move to the development section.
+
+| Task | Design | Succeeded | Wrong clicks | First correct action | Whole task | Free-tier wait taken out |
+|---|---|---|---|---|---|---|
+| Popup | Baseline | 0/1 | 1 | | | none |
+| Popup | Agent | 1/1 | 0 | 2,141 ms | 2,846 ms | 19.9 s in 1 run |
+
+**About the waits:** the free tier allows about 2 calls a minute and the popup takes the agent 3, so it always has to wait before the last one. That wait is taken out of the time and shown in its own column. The run really took 22.8 s. This rule was set after this first run and before any other, and applies to every task and design. Runs with a refused call count for success but are not timed.
+
+The first action was slow here because Groq took 918 ms to start its first answer, and the popup made a second call necessary.
+
+Raw logs: [bench-groq-1224-142912](benchmarks/raw/bench-groq-1224-142912)
+
+## Development runs: real model
 
 ### 24 Dec, 12:02: popup after the fix, 1 run each
 
@@ -45,7 +60,7 @@ The agent did worse than the baseline: 2 of 5 tasks against 3 of 5.
 **Changed because of this run**
 
 - The moved-button check now allows for text being redrawn slightly differently at each position.
-- The model is told which target was lost, and that a popup may cover it. **Not yet confirmed with the real model.**
+- The model is told which target was lost, and that a popup may cover it. Confirmed at 14:29, see the final benchmark.
 - Both designs retry a refused call in the same way.
 - Waiting for the free tier now happens before the page opens.
 
@@ -64,7 +79,7 @@ In pair 2 Groq took 1,174 ms to start answering the baseline, against 167 to 280
 
 Raw logs: [bench-groq-1224-104404](benchmarks/raw/bench-groq-1224-104404), [bench-groq-1224-104527](benchmarks/raw/bench-groq-1224-104527)
 
-## Fake model
+## Development runs: fake model
 
 ### 24 Dec, 11:56: moving button after speeding up the check, 3 runs each
 
