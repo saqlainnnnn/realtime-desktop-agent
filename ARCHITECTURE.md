@@ -2,7 +2,7 @@
 
 You speak, and the agent clicks and types on your real Windows screen. The goal is under one second from the end of speech to the first correct click or keystroke.
 
-> **Status:** draft. The loops, safety checks, live screen capture and model connection are built. Voice is designed but not built yet.
+> **Status:** draft. All four loops are built, including voice. The full path from speech to click has not been benchmarked yet.
 
 ## Overview
 
@@ -61,7 +61,7 @@ If the target is lost three times in a row, for example inside a playing video, 
 
 New words raise the instruction version. That cancels the model call in progress and empties the queue. Commands that slip through are rejected because their version is old.
 
-Work starts early, but only safe actions run early. While you are still speaking, the agent may move the pointer or scroll. Clicks and typing wait until you finish. If the final words match the early ones, the call already in progress is kept.
+If you speak again within about two seconds, your words are added to the last instruction instead of replacing it: "Click Blue" becomes "Click Blue no wait, click Green". The model is also told what has already been done, so it does not repeat it. Saying "stop" or "never mind" cancels at once, without asking the model.
 
 ```mermaid
 sequenceDiagram
@@ -70,24 +70,25 @@ sequenceDiagram
     participant Infer
     participant Execute
     User->>Listen: "Click Blue"
-    Listen->>Infer: version 1 (still speaking)
-    Infer->>Execute: click Blue (version 1)
-    Note over Execute: Held until speech ends
-    User->>Listen: "no wait, click Green"
-    Listen->>Infer: version 2
+    Listen->>Infer: version 1
+    Note over Infer: Model starts answering
+    User->>Listen: "no wait..."
+    Listen->>Infer: version 2 (still speaking)
     Note over Infer: Cancel version 1
-    Note over Execute: Throw away click Blue
+    Note over Execute: Throw away anything from version 1
+    User->>Listen: "...click Green"
+    Listen->>Infer: final: "Click Blue no wait, click Green"
     Infer->>Execute: click Green (version 2)
-    User-->>Listen: stops speaking
-    Listen->>Execute: instruction is final
     Note over Execute: Target unchanged, so click Green
 ```
+
+**Knowing when you have finished** turned out to be the hard part. Asking the speech service for its final text after 300 ms of quiet often lost the last word: "then click" arrived without "Save". Waiting 600 ms kept the word but was too slow. So after 300 ms we send the service 300 ms of artificial silence, which lets it commit to the last word straight away. If the text still ends on a word nobody stops at, such as "click" or "the", the agent waits for more and does not act.
 
 ### 4. Staying aware without burning credits
 
 - No instruction, no calls. An unchanged screen makes no calls either.
 - Small changes such as a blinking caret or a ticking clock are ignored.
-- Partial speech must be stable for 150 ms before it triggers a call.
+- With voice, the model is called only when you pause. Calling it on every partial transcript is supported, but in our recordings the last word rarely arrived early enough to help, and each call uses scarce quota.
 - If the model says "done" before anything has been done, it is asked once more, and then believed.
 - A calls-per-minute cap limits the worst case. Cancelled calls count towards it.
 - Screenshots are shrunk to 1280 pixels wide, and the fixed part of the prompt comes first so providers that cache prompts can reuse it.
@@ -110,7 +111,8 @@ sequenceDiagram
 | Pixels only | Windows accessibility tree | Works in any app, and matches "sees your screen" | We have to find the buttons ourselves |
 | Comparing pixels before a click | Asking the model again | Takes milliseconds instead of another call | Cannot understand meaning, only appearance |
 | One JSON command per line | One JSON reply | The first action can run before the reply ends | A broken line is skipped, not repaired |
-| Hold clicks until speech ends | Click on partial speech | A wrong click cannot be taken back | Clicks can never beat the end of speech |
+| Act only when speech pauses | Act on partial speech | A wrong click cannot be taken back | About 0.4 to 0.5 s passes before the model is asked |
+| Our own end-of-speech detection | The speech service's own | Its final text is delayed on purpose | A long pause mid-sentence can trigger an early, partial action |
 | Hotkey to confirm | Voice to confirm | Misheard speech could approve something harmful | You need a hand free |
 | Cloud speech (Smallest) | Local Whisper | Built for streaming, with no GPU setup | Needs a network, and audio leaves the machine |
 | dxcam capture | mss | About 4 ms per grab against 23 ms on the test laptop | Windows only |

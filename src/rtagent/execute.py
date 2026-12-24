@@ -78,6 +78,7 @@ class Executor:
             s.finish(c.intent_version)
             return "done"
         if c.destructive and not self.dry_run:
+            s.log("confirm", action=c.action, label=c.label or c.key)
             approved = await self._confirmed(c)
             if why := self._obsolete(c):
                 return why

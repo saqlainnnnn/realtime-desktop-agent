@@ -13,7 +13,7 @@ from .speech import RATE, Endpointer, microphone
 
 SENTENCES = {
     1: "Click the Archive button",
-    2: "Set the name to Asha Rao, the email to asha at example dot com, the city to Pune, then click Save",
+    2: "Set the name to Asha, the city to Pune, then click Save",
     3: "Click Start",
     4: "Click Continue",
     5: "Click Blue ... (short pause) ... no wait, click Green",

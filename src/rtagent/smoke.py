@@ -9,29 +9,20 @@ import argparse
 import asyncio
 import ctypes
 import json
-import subprocess
-import tempfile
 import time
 
 from .agent import ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
 from .infer import InferConfig
-from .pageserver import PageServer
 from .provider import MockProvider
+from .testpage import kiosk, until
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 FAST = InferConfig(calls_per_min=1000)
 
 
 def click_then_done(x, y, label):
     return MockProvider(lambda r: [json.dumps({"action": "click", "x": x, "y": y, "label": label}),
                                    json.dumps({"action": "done"})], first_token_s=0.2)
-
-
-async def until(pred, timeout=10):
-    async with asyncio.timeout(timeout):
-        while not pred():
-            await asyncio.sleep(0.01)
 
 
 def finished(state):
@@ -81,43 +72,34 @@ def shows_button(image, x, y):
 
 
 async def live_run(run: int, provider) -> bool:
-    server, name = PageServer(), f"smoke{run}"
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        chrome = subprocess.Popen([CHROME, "--kiosk", "--no-first-run", "--no-default-browser-check",
-                                   f"--user-data-dir={profile}", server.page("static", name, 6 + run)])
-        try:
-            await until(lambda: server.of(name, "ready"), 20)
-            ready = server.of(name, "ready")[-1]
-            x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
-            model = provider or click_then_done(x + w // 2, y + h // 2, "Archive")
-            cfg = InferConfig(calls_per_min=2) if provider else FAST
-            async with desktop_agent(model, live=True, cfg=cfg) as state:
+    name = f"smoke{run}"
+    async with kiosk("static", name, 6 + run) as (server, ready):
+        x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
+        model = provider or click_then_done(x + w // 2, y + h // 2, "Archive")
+        cfg = InferConfig(calls_per_min=2) if provider else FAST
+        async with desktop_agent(model, live=True, cfg=cfg) as state:
+            began = time.perf_counter()
+            try:
+                # The page reports ready before Windows has finished showing it.
+                await until(lambda: state.frame and shows_button(state.frame.image, x, y))
                 began = time.perf_counter()
-                try:
-                    # The page reports ready before Windows has finished showing it.
-                    await until(lambda: state.frame and shows_button(state.frame.image, x, y))
-                    began = time.perf_counter()
-                    state.set_instruction("Click the Archive button", True)
-                    await until(lambda: state.killed or state.finished_version == state.intent_version)
-                    await asyncio.sleep(0.3)
-                except TimeoutError:
-                    print("timed out; button visible on screen:",
-                          bool(state.frame and shows_button(state.frame.image, x, y)))
-                clicks = server.of(name, "click")
-                state.log("page_saw", clicks=[{k: c[k] for k in ("target", "x", "y", "t")} for c in clicks])
-                passed = [c["target"] for c in clicks] == ["Archive"]
-                print(f"run {run}:", "PASS" if passed else "FAIL",
-                      "| agent did", [e["outcome"] for e in state.events if e["event"] == "outcome"],
-                      "| page saw", [c["target"] for c in clicks])
-                if clicks:
-                    print(f"  instruction to click: {(clicks[0]['t'] - began) * 1000:.0f} ms, "
-                          f"{model.name}{' (MOCK, 200 ms fake delay)' if model.mocked else ''}")
-                print("  log:", save_log(state, f"smoke-{run}"), flush=True)
-                return passed
-        finally:
-            chrome.terminate()
-            chrome.wait(5)
-            server.close()
+                state.set_instruction("Click the Archive button", True)
+                await until(lambda: state.killed or state.finished_version == state.intent_version)
+                await asyncio.sleep(0.3)
+            except TimeoutError:
+                print("timed out; button visible on screen:",
+                      bool(state.frame and shows_button(state.frame.image, x, y)))
+            clicks = server.of(name, "click")
+            state.log("page_saw", clicks=[{k: c[k] for k in ("target", "x", "y", "t")} for c in clicks])
+            passed = [c["target"] for c in clicks] == ["Archive"]
+            print(f"run {run}:", "PASS" if passed else "FAIL",
+                  "| agent did", [e["outcome"] for e in state.events if e["event"] == "outcome"],
+                  "| page saw", [c["target"] for c in clicks])
+            if clicks:
+                print(f"  instruction to click: {(clicks[0]['t'] - began) * 1000:.0f} ms, "
+                      f"{model.name}{' (MOCK, 200 ms fake delay)' if model.mocked else ''}")
+            print("  log:", save_log(state, f"smoke-{run}"), flush=True)
+            return passed
 
 
 async def live(kind: str, runs: int) -> None:
