@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** done, except the real F8 and F9 keys have not been pressed yet
 
-- [ ] Dry-run is the default; acting for real needs an explicit flag
-- [ ] A global hotkey stops the agent, and it refuses to act for real if that hotkey is unavailable
+- [x] Dry-run is the default; acting for real needs an explicit flag
+- [x] A global hotkey stops the agent, and it refuses to act for real if that hotkey is unavailable
 - [ ] Destructive actions wait for F8 (approve) or F9 (reject)
-- [ ] Caret blinks and clock ticks do not cause a model call
-- [ ] With the mock model, a real click lands on the right button of the test page, confirmed by the page itself
-- [ ] With the real model, a typed instruction does the same
+- [x] Caret blinks and clock ticks do not cause a model call
+- [x] With the mock model, a real click lands on the right button of the test page, confirmed by the page itself
+- [x] With the real model, a typed instruction does the same
