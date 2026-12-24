@@ -83,6 +83,12 @@ class _SseProvider:
     def _parse(self, event: dict) -> tuple[str, Usage | None]:
         raise NotImplementedError
 
+    async def warm(self) -> None:
+        # Listing models is free. It opens the connection that stream() reuses.
+        response = await self._client.get("models")
+        if response.status_code != 200:
+            raise ProviderError(response.status_code, response.text, None)
+
     async def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
         t0 = time.perf_counter()
         jpeg = await asyncio.to_thread(encode_jpeg, request.image, self.width, self.quality)

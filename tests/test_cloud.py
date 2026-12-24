@@ -19,6 +19,13 @@ def fake():
     state = {"status": 200, "events": [], "seen": []}
 
     class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            state["seen"].append((self.path, {k.lower(): v for k, v in self.headers.items()}, None))
+            self.send_response(state["status"])
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state["seen"].append((self.path, {k.lower(): v for k, v in self.headers.items()}, body))
@@ -83,6 +90,21 @@ def test_http_errors_surface_status(cls, fake):
     with pytest.raises(ProviderError) as e:
         collect(cls, fake)
     assert e.value.status == 429 and e.value.retry_after == "7" and "secret" not in str(e.value)
+
+
+def test_warm_authenticates_and_reports_a_bad_key(fake):
+    async def go():
+        p = GroqProvider("some/model", "secret", base_url=fake["url"])
+        try:
+            await p.warm()
+            fake["status"] = 401
+            with pytest.raises(ProviderError):
+                await p.warm()
+        finally:
+            await p.aclose()
+    asyncio.run(go())
+    path, headers, _ = fake["seen"][0]
+    assert path == "/v1/models" and headers["authorization"] == "Bearer secret"
 
 
 def test_marks_become_pixels_and_unknown_marks_are_rejected():

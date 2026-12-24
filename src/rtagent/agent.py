@@ -51,6 +51,9 @@ async def desktop_agent(provider: ModelProvider, live: bool = False,
                        "f9": on_loop(approval.answer, False)})
     screen, tasks = None, []
     try:
+        began = time.perf_counter()
+        await provider.warm()
+        state.log("warmed", seconds=time.perf_counter() - began)
         screen = Screen()
         executor = Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live)
         for part in (Observer(state, screen.capture), InferLoop(state, provider, cfg), executor):

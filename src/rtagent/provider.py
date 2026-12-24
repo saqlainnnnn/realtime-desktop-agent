@@ -45,6 +45,10 @@ class ModelProvider(Protocol):
     numbered: bool  # targets are mark numbers; otherwise pixel coordinates
     mocked: bool  # benchmark reports must label mocked runs
 
+    async def warm(self) -> None:
+        """Connect ahead of time, so the first instruction does not pay for it."""
+        ...
+
     def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
         """Yield text as it arrives, then a Usage if known. Stages may come any time. Closing the iterator
         must abort the underlying request."""
@@ -65,6 +69,9 @@ class MockProvider:
         self.requests: list[InferRequest] = []
         self.completed: list[int] = []
         self.aborted: list[int] = []
+
+    async def warm(self) -> None:
+        pass
 
     async def stream(self, request: InferRequest) -> AsyncIterator[str | Usage]:
         self.requests.append(request)
