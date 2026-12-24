@@ -140,3 +140,30 @@ def test_a_refusal_sets_the_wait_the_provider_asked_for():
         r.refused(5.8)
         return r.delay()
     assert 5.7 < asyncio.run(go()) <= 5.8
+
+
+def test_a_moved_button_redrawn_at_a_fraction_of_a_pixel_is_still_the_same():
+    def at(x, label="Start"):
+        """Drawn large, then shrunk, as display scaling does."""
+        img = np.full((2400, 3200, 3), 240, np.uint8)
+        cv2.rectangle(img, (x - 180, 1136), (x + 180, 1264), (180, 90, 30), -1)
+        cv2.putText(img, label, (x - 140, 1224), cv2.FONT_HERSHEY_SIMPLEX, 2.4, (255,) * 3, 6)
+        return cv2.resize(img, (800, 600), interpolation=cv2.INTER_AREA)
+    for shift in (81, 82, 83, 84):
+        r = check_target(at(1200), at(1200 + shift), 300, 300)
+        assert r.status == "moved" and abs(r.x - 300 - shift / 4) <= 1
+        assert check_target(at(1200), at(1200 + shift, "Stop"), 300, 300).status == "lost"
+
+
+def test_same_label_in_another_colour_is_not_the_same_button():
+    def at(x, colour):
+        img = np.full((600, 800, 3), 240, np.uint8)
+        cv2.rectangle(img, (x - 45, 284), (x + 45, 316), colour, -1)
+        cv2.putText(img, "Go", (x - 15, 306), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255,) * 3, 2)
+        return img
+    # Two colours with the same grey value, so only the colour check can tell them apart.
+    blue, red = (180, 90, 30), (0, 90, 99)
+    assert abs(int(cv2.cvtColor(np.uint8([[blue]]), cv2.COLOR_BGR2GRAY)[0, 0])
+               - int(cv2.cvtColor(np.uint8([[red]]), cv2.COLOR_BGR2GRAY)[0, 0])) <= 2
+    assert check_target(at(300, blue), at(340, blue), 300, 300).status == "moved"
+    assert check_target(at(300, blue), at(340, red), 300, 300).status == "lost"

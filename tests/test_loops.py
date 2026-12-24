@@ -149,6 +149,7 @@ def test_lost_target_drops_the_rest_of_the_plan_and_reinfers():
             await until(lambda: "done" in outcomes(s))
             assert w.actions == [("click", 500, 200)] and len(m.requests) == 2
             assert outcomes(s)[0] == "stale_target"
+            assert '"Save"' in m.requests[1].note and s.lost_label == ""  # told why it must look again
     run(go())
 
 

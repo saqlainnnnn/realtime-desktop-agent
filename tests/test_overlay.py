@@ -1,4 +1,4 @@
-from rtagent.overlay import CaptionText, plain
+from rtagent.overlay import CaptionText, plain, wait_text
 
 
 def test_captions_follow_a_whole_turn():
@@ -27,3 +27,9 @@ def test_terminal_shows_each_instruction_once():
     said = [("Click the", False), ("Click the archive", False), ("Click the archive button.", True)]
     lines = [plain({"event": "intent", "text": t, "final": f}) for t, f in said]
     assert [x for x in lines if x] == ['heard: "Click the archive button."']
+
+
+def test_the_timer_counts_down_and_names_the_daily_limit():
+    assert wait_text(12.3) == "Waiting for Groq's free limit: 13 s"
+    assert wait_text(0.2).endswith("1 s")
+    assert "daily" in wait_text(691) and "12 min" in wait_text(691)

@@ -12,6 +12,7 @@ from .execute import Executor
 from .infer import InferConfig, InferLoop, RateLimiter
 from .observe import Observer
 from .provider import ModelProvider
+from .staleness import warm_up
 from .state import AgentState
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +53,7 @@ async def desktop(provider: ModelProvider, on_event=None, hide=None):
     screen, tasks = None, []
     try:
         began = time.perf_counter()
-        await provider.warm()
+        await asyncio.gather(provider.warm(), asyncio.to_thread(warm_up))
         state.log("warmed", seconds=time.perf_counter() - began)
         screen = Screen(hide)
 

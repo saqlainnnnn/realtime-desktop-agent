@@ -13,7 +13,7 @@ import time
 
 from .agent import ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
-from .infer import InferConfig
+from .infer import FREE_CALLS_PER_MIN, InferConfig
 from .provider import MockProvider
 from .testpage import kiosk, until
 
@@ -76,7 +76,7 @@ async def live_run(run: int, provider) -> bool:
     async with kiosk("static", name, 6 + run) as (server, ready, covered, _):
         x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
         model = provider or click_then_done(x + w // 2, y + h // 2, "Archive")
-        cfg = InferConfig(calls_per_min=2.8) if provider else FAST
+        cfg = InferConfig(calls_per_min=FREE_CALLS_PER_MIN) if provider else FAST
         async with desktop_agent(model, live=True, cfg=cfg) as state:
             state.covered_by = covered
             began = time.perf_counter()

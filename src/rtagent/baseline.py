@@ -19,6 +19,8 @@ from .state import AgentState
 
 
 MAX_STEPS = 8  # one_action only
+MAX_RETRIES = 3
+GIVE_UP_WAIT_S = 60  # longer means the daily limit is used up
 SETTLE_S = 0.1  # the same pause the agent takes after its own action
 
 
@@ -51,10 +53,13 @@ async def run_baseline(state: AgentState, provider: ModelProvider, backend: Inpu
 
 
 async def _ask(s: AgentState, provider: ModelProvider, capture: Callable[[], Awaitable[Frame]],
-               instruction: str, limiter: RateLimiter, history: tuple[str, ...]) -> list[Command]:
+               instruction: str, limiter: RateLimiter, history: tuple[str, ...],
+               attempt: int = 1) -> list[Command]:
     """One screenshot, one complete reply."""
     if s.killed:
         return []
+    if (delay := limiter.delay()) > 0.05:
+        s.log("waiting_for_quota", seconds=round(delay, 1))
     waited = await limiter.acquire()
     if not s.check_screen():
         return []
@@ -82,10 +87,14 @@ async def _ask(s: AgentState, provider: ModelProvider, capture: Callable[[], Awa
                     s.log("first_token", call_id=call_id)
                 lines += buffer.feed(item)
     except Exception as e:
-        s.log("call_error", call_id=call_id, error=repr(e), attempt=1)
-        if wait := float(getattr(e, "retry_after", None) or 0):
-            limiter.refused(wait)
-        return []
+        s.log("call_error", call_id=call_id, error=repr(e),
+              retry_after=float(getattr(e, "retry_after", None) or 0), attempt=attempt)
+        wait = float(getattr(e, "retry_after", None) or 0)
+        if not wait or attempt > MAX_RETRIES or wait > GIVE_UP_WAIT_S:
+            return []
+        # The same patience as the agent, or the free tier would decide who wins.
+        limiter.refused(wait)
+        return await _ask(s, provider, capture, instruction, limiter, history, attempt + 1)
     lines += buffer.close()
     s.log("call_end", call_id=call_id)
     commands = []

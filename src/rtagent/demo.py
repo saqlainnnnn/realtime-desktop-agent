@@ -11,9 +11,9 @@ import random
 
 from .agent import KILL_KEY, ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
-from .infer import InferConfig
+from .infer import FREE_CALLS_PER_MIN, InferConfig
 from .listen import listen
-from .overlay import Captions, plain
+from .overlay import Captions, WaitTimer, plain
 from .speech import make_speech, microphone
 from .testpage import kiosk
 
@@ -50,12 +50,13 @@ async def main() -> None:
     p.add_argument("--seconds", type=int, default=90, help="ends by itself after this long")
     p.add_argument("--captions", action="store_true", help="show what it hears on the screen")
     a = p.parse_args()
-    captions = None
+    captions, timer = None, WaitTimer()
     load_keys(ROOT)
     provider = make_provider(a.model)
     make_speech(lambda *_: None)  # fails here, before the page opens, if the key is missing
 
     def on_event(e: dict) -> None:
+        timer.event(e)
         if captions:
             captions.event(e)
         if text := plain(e):
@@ -71,7 +72,7 @@ async def main() -> None:
     try:
         async with kiosk(a.page, "demo", random.randrange(1, 10**6)) as (server, ready, covered, _):
             captions = Captions() if a.captions else None
-            cfg = InferConfig(calls_per_min=2.8, early_calls=False)
+            cfg = InferConfig(calls_per_min=FREE_CALLS_PER_MIN, early_calls=False)
             async with desktop_agent(provider, live=True, cfg=cfg, on_event=on_event, hide=captions and captions.rect) as state:
                 state.covered_by = covered
                 state.log("page", rects=ready["rects"], dpr=ready["dpr"])
@@ -95,6 +96,7 @@ async def main() -> None:
             print("  the page was never clicked, so there is no valid time to report")
         print("log:", save_log(state, f"demo-{a.page}"))
     finally:
+        timer.close()
         await provider.aclose()
 
 

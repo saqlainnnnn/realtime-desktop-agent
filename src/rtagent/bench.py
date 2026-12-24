@@ -16,11 +16,12 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .agent import KILL_KEY, ROOT, desktop, desktop_agent
-from .baseline import run_baseline
+from .baseline import GIVE_UP_WAIT_S, run_baseline
 from .cloud import load_keys, make_provider
 from .commands import Frame
-from .infer import InferConfig, RateLimiter
+from .infer import FREE_CALLS_PER_MIN, InferConfig, RateLimiter
 from .listen import ListenConfig, listen
+from .overlay import WaitTimer
 from .provider import InferRequest, MockProvider
 from .speech import CHUNK_BYTES, CHUNK_MS, RATE, Endpointer, make_speech, read_wav, replay
 from .state import AgentState
@@ -136,7 +137,7 @@ def summary(results: list[dict]) -> str:
     for task, mode in dict.fromkeys((r["task"], r["mode"]) for r in results):
         every = [r for r in results if (r["task"], r["mode"]) == (task, mode)]
         # Another window over the page breaks the test, whichever design is running.
-        out += [f"{task} / {mode}: run {r['run']} invalid, page covered by {r['invalid']}"
+        out += [f"{task} / {mode}: run {r['run']} invalid because of {r['invalid']}"
                 for r in every if r["invalid"]]
         rs = [r for r in every if not r["invalid"]]
         if not rs:
@@ -240,9 +241,14 @@ class Voice:
         return time.perf_counter() > self.ended + LISTEN_ON_S
 
 
+def out_of_quota(events: list[dict]) -> bool:
+    """A wait this long means the daily limit, so the run cannot finish."""
+    return any(e["event"] == "call_error" and e.get("retry_after", 0) > GIVE_UP_WAIT_S for e in events)
+
+
 async def drive_agent(state: AgentState, voice: Voice) -> None:
-    await until(lambda: state.killed or voice.over and state.intent_final
-                and state.finished_version == state.intent_version, 45)
+    await until(lambda: state.killed or out_of_quota(state.events) or voice.over and state.intent_final
+                and state.finished_version == state.intent_version, 90)
 
 
 async def drive_baseline(state: AgentState, voice: Voice, said: asyncio.Queue, act) -> None:
@@ -255,21 +261,24 @@ async def drive_baseline(state: AgentState, voice: Voice, said: asyncio.Queue, a
         await act(text)
 
 
-async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter) -> tuple[dict, list[dict]]:
+async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter, timer: WaitTimer) -> tuple[dict, list[dict]]:
     task, page_run = TASKS[name], f"{mode}{run}"
     result = {"task": name, "mode": mode, "run": run, "seed": 1000 + run, "error": "", "killed": False,
               "invalid": "", "mocked": provider is None}
     clicks, inputs, popups, events, voice = [], [], [], [], None
     try:
+        # Enough quota for a second look, so the free tier's wait falls between runs
+        # and not while the page is open.
+        if (delay := limiter.delay(task.calls)) > 0:
+            timer.start(delay)
+            await asyncio.sleep(delay)
         # The same seed gives both the same button layout.
         async with kiosk(name, page_run, result["seed"]) as (server, ready, covered, to_front):
             model = provider or fake_model(name, ready)
             voice = Voice(task, lambda: server.popups.add(page_run))
-            # Enough quota for a second look, so the free tier's wait falls between runs.
-            await limiter.ready(task.calls)
             agent = mode == "agent"
-            opened = (desktop_agent(model, live=True, cfg=InferConfig(early_calls=False), limiter=limiter)
-                      if agent else desktop(model))
+            opened = (desktop_agent(model, live=True, cfg=InferConfig(early_calls=False), on_event=timer.event, limiter=limiter)
+                      if agent else desktop(model, timer.event))
             async with opened as up:
                 state = up if agent else up[0]
                 state.covered_by, events = covered, state.events
@@ -303,6 +312,8 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
                     await asyncio.gather(*jobs, return_exceptions=True)
                     clicks, inputs, popups = (server.of(page_run, k) for k in ("click", "input", "popup_shown"))
                     result["invalid"] = next((e["covered_by"] for e in events if e["event"] == "wrong_screen"), "")
+                    if out_of_quota(events):
+                        result["invalid"] = "the daily free limit"
                     result["killed"] = state.killed and not result["invalid"]
                     state.log("page_saw", voice_ended=voice.ended, clicks=clicks, inputs=inputs, popups=popups)
     except (Exception, SystemExit) as e:
@@ -336,10 +347,10 @@ async def main() -> None:
     a = p.parse_args()
     load_keys(ROOT)
     provider = None if a.model == "mock" else make_provider(a.model)
-    limiter = RateLimiter(2.8 if provider else 1000)
+    limiter = RateLimiter(FREE_CALLS_PER_MIN if provider else 1000)
     folder = ROOT / "runs" / f"bench-{a.model}-{time.strftime('%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
-    results = []
+    results, timer = [], WaitTimer()
     print(f"{KILL_KEY} stops everything. Please leave the mouse alone.")
     try:
         if provider:
@@ -352,7 +363,7 @@ async def main() -> None:
                     order += ("one-action",)
                 for mode in order:
                     for attempt in (1, 2):  # an invalid run is repeated once
-                        r, events = await one_run(mode, task, run, provider, limiter)
+                        r, events = await one_run(mode, task, run, provider, limiter, timer)
                         results.append(r)
                         # Saved after every run, so stopping early loses nothing.
                         (folder / f"{task}-{run}-{mode}-try{attempt}.jsonl").write_text(
@@ -364,9 +375,13 @@ async def main() -> None:
                         if r["killed"]:
                             print("stopped early")
                             return
+                        if out_of_quota(events):
+                            print("the daily free limit is used up, stopping")
+                            return
                         if not r["invalid"]:
                             break
     finally:
+        timer.close()
         if provider:
             await provider.aclose()
         if results:

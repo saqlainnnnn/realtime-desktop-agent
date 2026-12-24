@@ -46,6 +46,7 @@ class AgentState:
         self.reinfer = False
         self.finished_version = 0  # the intent version that needs no more work
         self.lost_targets = 0  # in a row, for the current instruction
+        self.lost_label = ""  # what the model just aimed at, if it was covered or changed
         self.last_done: tuple | None = None  # (intent version, action, label, text)
         self.last_action_ts = float("-inf")
         # Set by the test pages: what is covering the page, or "" if nothing is.
@@ -82,7 +83,7 @@ class AgentState:
             self._flush("intent changed")
             if not continues:
                 self.history.clear()
-            self.lost_targets = 0
+            self.lost_targets, self.lost_label = 0, ""
             self.last_done = None
             self.reinfer = False
             self.intent_final = final

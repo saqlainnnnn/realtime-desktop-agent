@@ -14,6 +14,11 @@ from .state import AgentState
 
 NOTHING_DONE = ("You replied done, but nothing has been done yet. If a popup covers the target, "
                 "close it. If the instruction makes no sense for this screen, reply done again.")
+TARGET_LOST = ('You chose "{}", but it was covered or changed before it could be used, so nothing '
+               "was done. If a popup is open now, click the button that closes it.")
+# What Groq's free tier really allows: 7,000 input tokens a minute, and its own counter
+# goes up by about 3,200 per call, well above the usage it reports.
+FREE_CALLS_PER_MIN = 2.2
 
 
 @dataclass(frozen=True)
@@ -35,19 +40,12 @@ class RateLimiter:
         self._level, self._at = per_window, time.perf_counter()
         self.started = 0
 
-    def delay(self) -> float:
-        """Seconds until the next call may start."""
+    def delay(self, calls: float = 1) -> float:
+        """Seconds until this many calls could start at once."""
         now = time.perf_counter()
         self._level = min(self.per_window, self._level + (now - self._at) * self._rate)
         self._at = now
-        return max(0.0, (1 - self._level) / self._rate)
-
-    async def ready(self, calls: float) -> float:
-        """Wait, without using any, until this many calls could start at once."""
-        began = time.perf_counter()
-        while self.delay() or self._level < min(calls, self.per_window) - 1e-6:
-            await asyncio.sleep(max(1e-3, (min(calls, self.per_window) - self._level) / self._rate))
-        return time.perf_counter() - began
+        return max(0.0, (min(calls, self.per_window) - self._level) / self._rate)
 
     async def acquire(self) -> float:
         began = time.perf_counter()
@@ -142,6 +140,8 @@ class InferLoop:
         s.reinfer = False
         frame = s.take_frame()
         note, self._note, self._emitted, self._marks, view = self._note, "", 0, None, None
+        if s.lost_label:
+            note = TARGET_LOST.format(s.lost_label)
         if self.provider.numbered:
             began = time.perf_counter()
             view, self._marks = await asyncio.to_thread(annotate, frame.image)
@@ -171,7 +171,8 @@ class InferLoop:
             self._failures = 0
         except Exception as e:
             self._failures += 1
-            s.log("call_error", call_id=call_id, error=repr(e), attempt=self._failures)
+            s.log("call_error", call_id=call_id, error=repr(e),
+                  retry_after=float(getattr(e, "retry_after", None) or 0), attempt=self._failures)
             if self._failures <= cfg.max_retries:
                 wait = float(getattr(e, "retry_after", None) or 0)
                 if wait:

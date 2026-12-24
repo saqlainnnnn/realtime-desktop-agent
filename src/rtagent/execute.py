@@ -108,6 +108,7 @@ class Executor:
                 s.log("target_lost", call_id=c.call_id, reason=check.reason)
                 s.put_frame(current)
                 s.lost_targets += 1
+                s.lost_label = c.label or "that"
                 if s.lost_targets >= self.MAX_LOST_TARGETS:
                     s.log("gave_up", reason="the target keeps changing", label=c.label)
                     s.finish(c.intent_version)
@@ -123,7 +124,7 @@ class Executor:
         if self.dry_run:
             s.log("dry_run", action=c.action, x=c.x, y=c.y, text=c.text, key=c.key)
             return "dry_run"
-        s.lost_targets = 0
+        s.lost_targets, s.lost_label = 0, ""
         s.log("act", action=c.action, label=c.label or c.key, x=c.x, y=c.y, moved=moved)
         complete = await self.perform(c)
         s.last_action_ts = time.perf_counter()

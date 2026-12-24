@@ -2,7 +2,7 @@
 import asyncio
 
 from rtagent.baseline import run_baseline
-from rtagent.bench import TASKS, cost, counts_for_speed, drive_baseline, judge, spread, stages, summary
+from rtagent.bench import TASKS, cost, counts_for_speed, drive_baseline, judge, out_of_quota, spread, stages, summary
 from rtagent.cloud import ProviderError
 from rtagent.infer import RateLimiter
 from rtagent.provider import MockProvider
@@ -50,14 +50,24 @@ def test_baseline_obeys_the_kill_key_the_covered_page_and_risky_buttons():
     assert world.actions == []
 
 
-def test_a_refused_baseline_call_is_logged_and_sets_the_wait():
+def test_a_refused_baseline_call_is_retried_like_the_agent():
+    tries = []
+
+    def refuse_once(_):
+        tries.append(1)
+        if len(tries) == 1:
+            raise ProviderError(429, "slow down", "0.05")
+        return [click(), DONE]
+    state, world, _ = baseline(refuse_once)
+    assert world.actions == [("click", 300, 300)]
+    assert cost(state.events)["refused"] == 1 and not out_of_quota(state.events)
+
+
+def test_the_daily_limit_ends_the_run_at_once():
     def refuse(_):
-        raise ProviderError(429, "slow down", "9")
-    limiter = RateLimiter(2.8)
-    state, world, _ = baseline(refuse, limiter=limiter)
-    assert world.actions == [] and 8.5 < limiter.delay() <= 9
-    c = cost(state.events)
-    assert c["refused"] == 1 and c["cut_short"] == 0
+        raise ProviderError(429, "come back later", "691")
+    state, world, model = baseline(refuse)
+    assert world.actions == [] and len(model.requests) == 1 and out_of_quota(state.events)
 
 
 def seen(*targets, form=None):
@@ -151,7 +161,7 @@ def test_a_covered_page_is_reported_but_not_scored():
           "success": True, "wrong_clicks": 0, "calls": 1, "tokens_in": 1, "tokens_out": 1,
           "cut_short": 0, "stages": {}, "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
     text = summary([{**ok, "run": 2, "success": False, "first_ms": None, "invalid": "Shell_TrayWnd"}, ok])
-    assert "1/1 succeeded" in text and "run 2 invalid, page covered by Shell_TrayWnd" in text
+    assert "1/1 succeeded" in text and "run 2 invalid because of Shell_TrayWnd" in text
 
 
 def test_p95_only_with_enough_runs():
@@ -163,7 +173,8 @@ def test_waiting_for_two_calls_uses_neither():
     async def go():
         r = RateLimiter(2, window_s=0.1)
         await r.acquire()
-        waited = await r.ready(2)
-        return waited, await r.acquire(), await r.acquire()
+        wait = r.delay(2)
+        await asyncio.sleep(wait + 0.001)
+        return wait, await r.acquire(), await r.acquire()
     waited, one, two = asyncio.run(go())
     assert 0.03 < waited < 0.12 and one < 0.02 and two < 0.02

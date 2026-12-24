@@ -1,13 +1,16 @@
-"""Captions: a bar on the screen showing what the agent heard and what it is doing.
+"""Two click-through windows for the person watching.
 
-Clicks pass through it. Its area is blanked in the agent's own screenshots, so the
-model never reads the captions, but screen recorders still show them."""
+Captions: what the agent heard and what it is doing. Their area is blanked in the
+agent's own screenshots, so the model never reads them, but screen recorders do.
+WaitTimer: counts down while the free tier makes us wait. Left out of every capture."""
 from __future__ import annotations
 
 import ctypes
 import gc
+import math
 import queue
 import threading
+import time
 
 WHITE, GREY, GREEN, AMBER, RED = "#ffffff", "#a8b0bb", "#4ade80", "#fbbf24", "#f87171"
 
@@ -59,6 +62,87 @@ class CaptionText:
         return changed
 
 
+def click_through(root) -> ctypes.c_void_p:
+    """Makes a tkinter window ignore the mouse and never take the focus."""
+    user32 = ctypes.windll.user32
+    user32.GetParent.restype = ctypes.c_void_p
+    hwnd = ctypes.c_void_p(user32.GetParent(root.winfo_id()) or root.winfo_id())
+    style = user32.GetWindowLongW(hwnd, -20)
+    # Layered + transparent: clicks fall through. No-activate: never takes the focus.
+    user32.SetWindowLongW(hwnd, -20, style | 0x80000 | 0x20 | 0x08000000 | 0x80)
+    return hwnd
+
+
+class WaitTimer:
+    """Shows itself only during a wait."""
+    WIDTH, HEIGHT = 560, 64
+
+    def __init__(self) -> None:
+        from .win import make_dpi_aware
+        make_dpi_aware()
+        self._until, self._closing = 0.0, False
+        self.hidden_from_capture = False
+        self._ready = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True, name="timer")
+        self._thread.start()
+        self._ready.wait(5)
+
+    def start(self, seconds: float) -> None:
+        self._until = time.perf_counter() + seconds
+
+    def stop(self) -> None:
+        self._until = 0.0
+
+    def event(self, e: dict) -> None:
+        if e["event"] == "waiting_for_quota":
+            self.start(e["seconds"])
+        elif e["event"] in {"call_start", "killed"}:
+            self.stop()
+
+    def close(self) -> None:
+        self._closing = True
+        self._thread.join(3)
+
+    def _run(self) -> None:  # tkinter must live entirely on one thread
+        import tkinter
+        user32 = ctypes.windll.user32
+        x = (user32.GetSystemMetrics(0) - self.WIDTH) // 2
+        root = tkinter.Tk()
+        root.overrideredirect(True)
+        root.attributes("-topmost", True, "-alpha", 0.94)
+        root.configure(bg="#111827")
+        root.geometry(f"{self.WIDTH}x{self.HEIGHT}+{x}+-500")
+        label = tkinter.Label(root, bg="#111827", fg=AMBER, font=("Segoe UI Semibold", -24))
+        label.place(x=0, y=0, relwidth=1, relheight=1)
+        root.update()
+        hwnd = click_through(root)
+        # WDA_EXCLUDEFROMCAPTURE. If Windows refuses, never show it: the model would see it.
+        self.hidden_from_capture = bool(user32.SetWindowDisplayAffinity(hwnd, 0x11))
+
+        def tick() -> None:
+            if self._closing:
+                root.destroy()
+                return
+            left = self._until - time.perf_counter()
+            showing = left > 0 and self.hidden_from_capture
+            if showing:
+                label.config(text=wait_text(left))
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), x, 24 if showing else -500, 0, 0, 0x0001 | 0x0010)
+            root.after(100, tick)
+        tick()
+        self._ready.set()
+        root.mainloop()
+        root = label = None  # free tkinter here, not later on another thread
+        gc.collect()
+
+
+def wait_text(left: float) -> str:
+    seconds = math.ceil(left)
+    if seconds > 90:
+        return f"Groq's daily free limit is used up. Next call in {math.ceil(seconds / 60)} min"
+    return f"Waiting for Groq's free limit: {seconds} s"
+
+
 class Captions:
     WIDTH, HEIGHT = 1000, 96
 
@@ -95,12 +179,7 @@ class Captions:
         heard.place(x=24, y=8, width=self.WIDTH - 48, height=44)
         status.place(x=24, y=54, width=self.WIDTH - 48, height=32)
         root.update()
-        user32 = ctypes.windll.user32
-        user32.GetParent.restype = ctypes.c_void_p
-        hwnd = ctypes.c_void_p(user32.GetParent(root.winfo_id()) or root.winfo_id())
-        style = user32.GetWindowLongW(hwnd, -20)
-        # Layered + transparent: clicks fall through. No-activate: never takes the focus.
-        user32.SetWindowLongW(hwnd, -20, style | 0x80000 | 0x20 | 0x08000000 | 0x80)
+        user32, hwnd = ctypes.windll.user32, click_through(root)
 
         def show(view) -> None:
             text = view[0] if len(view[0]) <= 68 else "..." + view[0][-65:]
