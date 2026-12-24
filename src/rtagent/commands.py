@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from .marks import Mark
+
 
 @dataclass(frozen=True, eq=False)
 class Frame:
@@ -66,10 +68,10 @@ def _number(obj: dict, name: str) -> float:
 
 
 def parse_command(line: str, frame: Frame, intent_version: int, call_id: int,
-                  coord_range: int | None = None) -> Command:
+                  marks: dict[int, Mark] | None = None) -> Command:
     """Turn one untrusted model line into a Command, or raise InvalidCommand.
 
-    With coord_range, x and y run from 0 to coord_range and are scaled to pixels."""
+    With marks, targets are given as a mark number; without, as pixel x and y."""
     try:
         obj = json.loads(line)
     except (json.JSONDecodeError, RecursionError) as e:
@@ -84,11 +86,15 @@ def parse_command(line: str, frame: Frame, intent_version: int, call_id: int,
         raise InvalidCommand("label must be a string")
     kw: dict = {"label": label, "flagged": obj.get("destructive") is True}
 
-    if action in POINTER or "x" in obj or "y" in obj:
+    if marks is not None:
+        if action in POINTER | {"type"} or "mark" in obj:
+            mark = marks.get(int(_number(obj, "mark")))
+            if mark is None:
+                raise InvalidCommand(f"there is no mark {obj['mark']}")
+            kw["x"], kw["y"] = mark.center
+    elif action in POINTER or "x" in obj or "y" in obj:
+        kw["x"], kw["y"] = round(_number(obj, "x")), round(_number(obj, "y"))
         h, w = frame.image.shape[:2]
-        for name, size in (("x", w), ("y", h)):
-            v = _number(obj, name)
-            kw[name] = round(v / coord_range * (size - 1) if coord_range else v)
         if not (0 <= kw["x"] < w and 0 <= kw["y"] < h):
             raise InvalidCommand("target is off screen")
     if action == "scroll":

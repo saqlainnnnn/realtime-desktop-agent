@@ -23,7 +23,7 @@ async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("provider", choices=["groq", "gemini"])
     p.add_argument("--live", action="store_true", help="really use the mouse and keyboard")
-    p.add_argument("--calls-per-min", type=int, default=3, help="Groq's free token limit allows about 3")
+    p.add_argument("--calls-per-min", type=int, default=2, help="Groq's free limit counts about 2,400 tokens per call, 7,000 a minute")
     a = p.parse_args()
     load_keys(ROOT)
     provider = make_provider(a.provider)

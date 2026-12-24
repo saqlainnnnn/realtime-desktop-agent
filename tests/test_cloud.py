@@ -7,7 +7,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from rtagent.cloud import GeminiProvider, GroqProvider, ProviderError
-from rtagent.commands import parse_command
+from rtagent.commands import InvalidCommand, parse_command
+from rtagent.marks import Mark
 from rtagent.provider import InferRequest, Stage, Usage
 from test_units import FRAME
 
@@ -83,6 +84,12 @@ def test_http_errors_surface_status(cls, fake):
     assert e.value.status == 429 and e.value.retry_after == "7" and "secret" not in str(e.value)
 
 
-def test_normalised_coordinates_scale_to_pixels():
-    c = parse_command('{"action":"move","x":500,"y":1000}', FRAME, 1, 1, coord_range=1000)
-    assert (c.x, c.y) == (400, 599)
+def test_marks_become_pixels_and_unknown_marks_are_rejected():
+    marks = {4: Mark(4, 100, 200, 200, 240)}
+    c = parse_command('{"action":"click","mark":4,"label":"Save"}', FRAME, 1, 1, marks)
+    assert (c.x, c.y) == (150, 220)
+    for bad in ('"mark":5', '"x":150,"y":220', '"mark":"4"'):
+        with pytest.raises(InvalidCommand):
+            parse_command('{"action":"click","label":"Save",%s}' % bad, FRAME, 1, 1, marks)
+    with pytest.raises(InvalidCommand):  # typing into whatever has focus is a guess
+        parse_command('{"action":"type","text":"hi"}', FRAME, 1, 1, marks)

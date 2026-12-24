@@ -282,7 +282,7 @@ def test_rapid_partials_are_debounced_into_one_call():
     async def go():
         cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.05, settle_s=0.0)
         limiter = RateLimiter(1000)
-        async with agent(lambda r: [DONE], cfg=cfg, limiter=limiter) as (s, w, m):
+        async with agent(lambda r: [line("scroll", dy=1), DONE], cfg=cfg, limiter=limiter) as (s, w, m):
             for text in ("click", "click the", "click the save"):
                 s.set_instruction(text, False)
                 await asyncio.sleep(0.005)
@@ -295,11 +295,50 @@ def test_rapid_partials_are_debounced_into_one_call():
 
 def test_done_lets_the_stream_finish_but_ignores_later_commands():
     async def go():
-        async with agent(lambda r: [DONE] + [line("scroll", dy=1)] * 5, chunk_s=0.005) as (s, w, m):
+        async with agent(lambda r: [line("scroll", dy=1), DONE] + [line("scroll", dy=2)] * 5,
+                         chunk_s=0.005) as (s, w, m):
             s.set_instruction("nothing to do", True)
             await until(lambda: m.completed)
             await asyncio.sleep(0.02)
-            assert w.actions == [] and m.aborted == [] and len(m.requests) == 1
+            assert w.actions == [("scroll", 1)] and m.aborted == [] and len(m.requests) == 1
+    run(go())
+
+
+def test_done_without_doing_anything_is_questioned_once():
+    async def go(second):
+        async with agent(lambda r: [DONE] if r.call_id == 1 else second) as (s, w, m):
+            s.set_instruction("click save", True)
+            await until(lambda: "done" in outcomes(s))
+            await asyncio.sleep(0.03)
+            assert len(m.requests) == 2 and not m.requests[0].note and m.requests[1].note
+            assert len(w.actions) == len(second) - 1
+    run(go([click(), DONE]))
+    run(go([DONE]))
+
+
+def test_empty_done_on_partial_speech_waits_for_the_final_words():
+    async def go():
+        async with agent(lambda r: [click(), DONE] if r.final else [DONE]) as (s, w, m):
+            s.set_instruction("click save", False)
+            await asyncio.sleep(0.05)
+            assert len(m.requests) == 1
+            s.set_instruction("click save", True)
+            await until(lambda: "done" in outcomes(s))
+            assert w.actions == [("click", 300, 300)] and len(m.requests) == 2
+    run(go())
+
+
+def test_numbered_model_sees_marks_and_clicks_the_real_pixels():
+    async def go():
+        async with agent(lambda r: [line("click", mark=1, label="Save"), DONE]) as (s, w, m):
+            m.numbered = True
+            s.set_instruction("click save", True)
+            await until(lambda: "done" in outcomes(s))
+            (_, x, y), = w.actions
+            assert abs(x - 300) < 4 and abs(y - 300) < 4
+            r = m.requests[0]
+            assert (r.image != r.frame.image).any()  # marks drawn on a copy only
+            assert (r.frame.image == screen((300, 300, "Save"))).all()
     run(go())
 
 

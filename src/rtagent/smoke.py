@@ -35,14 +35,29 @@ def finished(state):
     return any(e["event"] == "outcome" and e["outcome"] == "done" for e in state.events)
 
 
+def still_spot(images):
+    """A place that has not changed lately: the agent rightly refuses moving targets."""
+    h, w = images[0].shape[:2]
+    spots = [(x, y) for y in range(100, h - 99, 80) for x in range(100, w - 99, 80)]
+    def change(spot):
+        x, y = spot
+        cut = [i[y - 40:y + 40, x - 40:x + 40].astype(int) for i in images]
+        return max(abs(a - cut[-1]).max() for a in cut)
+    return min(spots, key=change)
+
+
 async def quiet():
-    model = click_then_done(960, 540, "centre")
+    model = MockProvider(lambda r: [], first_token_s=0.2)
     async with desktop_agent(model, live=False, cfg=FAST) as state:
         await until(lambda: state.frame)
         print("capture:", state.frame.image.shape)
-        await asyncio.sleep(3)
+        seen = []
+        for _ in range(6):
+            seen.append(state.frame.image)
+            await asyncio.sleep(0.5)
         print(f"idle 3 s: {len(model.requests)} model calls, {state.frame_seq} meaningful changes")
-        state.set_instruction("click the centre", True)
+        model.script = click_then_done(*still_spot(seen + [state.frame.image]), "a still spot").script
+        state.set_instruction("click a still spot", True)
         try:
             await until(lambda: finished(state), 5)
         except TimeoutError:

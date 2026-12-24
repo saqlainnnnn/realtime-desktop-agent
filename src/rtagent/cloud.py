@@ -18,30 +18,30 @@ from .provider import InferRequest, Stage, Usage
 
 # Constant text first, so providers that cache prefixes can reuse it.
 SYSTEM_PROMPT = """You control a Windows PC. You get a screenshot and a spoken instruction.
+Things you can act on have a magenta outline and a magenta number tag on their left. Refer to them by that number.
 Reply only with JSON commands, one per line. No prose, no code fences.
 
-Coordinates x and y are integers from 0 to 1000, relative to the screenshot's width and height, at the centre of the target.
-
-{"action":"click","x":0,"y":0,"label":"exact visible text"}
-{"action":"double_click","x":0,"y":0,"label":"exact visible text"}
-{"action":"type","x":0,"y":0,"text":"what to type","label":"field name"}
+{"action":"click","mark":0,"label":"exact text of that element"}
+{"action":"double_click","mark":0,"label":"exact text of that element"}
+{"action":"type","mark":0,"text":"what to type","label":"field name"}
 {"action":"key","key":"enter","label":"what this key will do"}
-{"action":"scroll","x":0,"y":0,"dy":-3}
+{"action":"scroll","dy":-3}
 {"action":"done"}
 
 Rules:
-- type clicks the field at x,y itself. Do not click it first.
-- Act only on things visible in the screenshot. If a popup covers the target, close the popup and stop there.
+- To type, use the number of the empty input box, not of its caption. type clicks the box itself.
+- If the target is not visible, something may be covering it. If a popup is open, click the button that closes the popup, then stop without done.
 - If the instruction corrects itself, follow only the latest wish.
 - Never repeat an action listed as already done.
-- Add "destructive":true to anything that sends, deletes, buys or cannot be undone.
-- End with done when your commands complete the instruction. If you must see the result before continuing, stop without done.
+- Add "destructive":true only to things that send, delete, buy or cannot be undone.
+- End with done only when your commands, or those already done, complete the instruction. While nothing has been done yet, done is never the whole reply.
 """
 
 
 def user_text(r: InferRequest) -> str:
     done = "\n".join(f"- {h}" for h in r.history) or "- nothing yet"
-    return f"Already done:\n{done}\n\nInstruction: {r.instruction}"
+    note = f"\n\n{r.note}" if r.note else ""
+    return f"Already done:\n{done}\n\nInstruction: {r.instruction}{note}"
 
 
 def encode_jpeg(image: np.ndarray, width: int, quality: int) -> bytes:
@@ -62,7 +62,7 @@ class ProviderError(RuntimeError):
 
 class _SseProvider:
     mocked = False
-    coord_range = 1000
+    numbered = True
     base_url = ""
 
     def __init__(self, model: str, key: str, width: int = 1280, quality: int = 80,
@@ -85,7 +85,7 @@ class _SseProvider:
 
     async def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
         t0 = time.perf_counter()
-        jpeg = await asyncio.to_thread(encode_jpeg, request.frame.image, self.width, self.quality)
+        jpeg = await asyncio.to_thread(encode_jpeg, request.image, self.width, self.quality)
         path, body = self._request(request, base64.b64encode(jpeg).decode())
         t1 = time.perf_counter()
         yield Stage("encode", t1 - t0)

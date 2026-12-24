@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from rtagent.cloud import load_keys, make_provider  # noqa: E402
 from rtagent.commands import Frame, InvalidCommand, JsonlBuffer, parse_command  # noqa: E402
+from rtagent.marks import annotate  # noqa: E402
 from rtagent.pageserver import PageServer  # noqa: E402
 from rtagent.provider import InferRequest, Stage, Usage  # noqa: E402
 
@@ -58,8 +59,10 @@ async def ask(provider, i, case):
     frame = Frame(i, 0.0, case["image"])
     r = {"task": case["task"], "ok": False}
     buffer, lines, t0 = JsonlBuffer(), [], time.perf_counter()
+    view, marks = annotate(frame.image)
+    r["marks"] = time.perf_counter() - t0
     try:
-        async for item in provider.stream(InferRequest(i, frame, case["text"], True)):
+        async for item in provider.stream(InferRequest(i, frame, case["text"], True, view=view)):
             now = time.perf_counter() - t0
             if isinstance(item, Usage):
                 r["tokens"] = [item.input_tokens, item.output_tokens, item.cached_tokens]
@@ -75,7 +78,7 @@ async def ask(provider, i, case):
         r["total"] = time.perf_counter() - t0
         r.setdefault("first_command", r["total"])
         r["reply"] = lines
-        c = parse_command(lines[0], frame, 1, i, provider.coord_range) if lines else None
+        c = parse_command(lines[0], frame, 1, i, marks) if lines else None
         if c and c.x is not None:
             x, y, w, h = (v * case["dpr"] for v in case["rect"])
             r["ok"] = x <= c.x < x + w and y <= c.y < y + h
@@ -93,7 +96,7 @@ async def main():
     p.add_argument("provider", nargs="?", choices=["groq", "gemini"], default="groq")
     p.add_argument("--model")
     p.add_argument("--calls", type=int, default=20)
-    p.add_argument("--gap", type=float, default=21, help="seconds between calls (Groq: 8K tokens/min)")
+    p.add_argument("--gap", type=float, default=21, help="seconds between calls (Groq counts about 2,400 tokens a call)")
     p.add_argument("--shots-only", action="store_true")
     a = p.parse_args()
     out = ROOT / "runs" / f"probe-{a.provider}-{time.strftime('%m%d-%H%M%S')}"
@@ -128,7 +131,7 @@ async def main():
     good = [r for r in results if not r.get("failed_call")]
     print(f"\n{provider.name}: {sum(r['ok'] for r in good)}/{len(good)} correct first targets, "
           f"{len(results) - len(good)} failed calls")
-    for k in ("encode", "headers", "first_token", "first_command", "total"):
+    for k in ("marks", "encode", "headers", "first_token", "first_command", "total"):
         v = sorted(r[k] for r in good if k in r)
         if v:
             print(f"  {k:14} median {statistics.median(v) * 1000:5.0f} ms   range {v[0] * 1000:.0f}-{v[-1] * 1000:.0f}")

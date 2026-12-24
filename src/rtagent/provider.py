@@ -6,6 +6,8 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+import numpy as np
+
 from .commands import Frame
 
 
@@ -16,6 +18,12 @@ class InferRequest:
     instruction: str
     final: bool
     history: tuple[str, ...] = ()
+    view: np.ndarray | None = None  # the screenshot with numbered marks
+    note: str = ""
+
+    @property
+    def image(self) -> np.ndarray:
+        return self.frame.image if self.view is None else self.view
 
 
 @dataclass(frozen=True)
@@ -34,7 +42,7 @@ class Stage:
 
 class ModelProvider(Protocol):
     name: str
-    coord_range: int | None  # e.g. 1000 for coordinates in 0..1000; None for pixels
+    numbered: bool  # targets are mark numbers; otherwise pixel coordinates
     mocked: bool  # benchmark reports must label mocked runs
 
     def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
@@ -45,7 +53,7 @@ class ModelProvider(Protocol):
 
 class MockProvider:
     name = "mock"
-    coord_range = None
+    numbered = False
     mocked = True
 
     def __init__(

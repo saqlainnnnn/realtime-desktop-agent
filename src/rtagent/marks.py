@@ -72,6 +72,12 @@ def find_marks(image: np.ndarray, limit: int = 99) -> list[Mark]:
     return [Mark(i, *box) for i, box in enumerate(kept, 1)]
 
 
+def annotate(image: np.ndarray) -> tuple[np.ndarray, dict[int, Mark]]:
+    """What the model is shown, and what each number means."""
+    marks = find_marks(image)
+    return draw_marks(image, marks), {m.number: m for m in marks}
+
+
 def draw_marks(image: np.ndarray, marks: list[Mark]) -> np.ndarray:
     """A copy with an outline and number per mark. Tags sit outside the element,
     on its left, so they do not hide its text."""
