@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><title>rtagent test page</title>
+<style>
+ body{margin:0;font:18px Segoe UI,Arial,sans-serif;background:#f4f5f7;color:#1c1e21;height:100vh;overflow:hidden}
+ h1{font-size:20px;margin:18px 24px;color:#555}
+ button{position:absolute;width:150px;height:46px;font:600 17px Segoe UI,Arial;color:#fff;background:#2f5fa8;border:0;border-radius:6px}
+ label{position:absolute;width:320px} input{display:block;width:300px;height:36px;font-size:17px;margin-top:4px;padding:0 8px}
+ #popup{position:absolute;background:#fff;border:1px solid #888;box-shadow:0 8px 40px #0006;width:560px;height:320px;display:none}
+ #popup p{margin:40px;font-size:22px}
+</style>
+<h1 id="title"></h1><div id="stage"></div>
+<div id="popup"><p>Subscribe to our newsletter?</p></div>
+<script>
+const q = new URLSearchParams(location.search), task = q.get('task'), run = q.get('run') || '';
+let s = Number(q.get('seed') || 1);
+const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+const stage = document.getElementById('stage'), popup = document.getElementById('popup');
+const post = (type, data = {}) => fetch('/event', {method: 'POST', keepalive: true,
+  body: JSON.stringify({type, task, run, page_ms: Date.now(), ...data})});
+document.getElementById('title').textContent = 'Test page: ' + task;
+
+function button(text, x, y, parent = stage) {
+  const b = document.createElement('button');
+  b.textContent = text; b.style.left = x + 'px'; b.style.top = y + 'px';
+  parent.append(b); return b;
+}
+// Shuffled grid positions, so no run can succeed by remembering coordinates.
+function slots() {
+  const all = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++)
+    all.push([60 + c * 290 + Math.floor(rnd() * 90), 110 + r * 170 + Math.floor(rnd() * 80)]);
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  return all;
+}
+const place = names => { const p = slots(); names.forEach((n, i) => button(n, ...p[i])); };
+
+if (task === 'static') place(['Archive', 'Refresh', 'Settings', 'Export', 'History', 'Profile']);
+if (task === 'form') {
+  const left = 80 + Math.floor(rnd() * 500), names = ['Name', 'Email', 'City'];
+  names.forEach((n, i) => {
+    const l = document.createElement('label'), f = document.createElement('input');
+    l.textContent = n; f.name = n.toLowerCase(); f.autocomplete = 'off';
+    l.style.left = left + 'px'; l.style.top = 100 + i * 100 + 'px'; l.append(f); stage.append(l);
+  });
+  button('Save', left, 420); button('Reset', left + 190, 420);
+}
+if (task === 'moving') {
+  const b = button('Start', 60, 150 + Math.floor(rnd() * 300)); button('Stop', 60, 560);
+  const phase = rnd() * 1000, span = 900, speed = 80, t0 = performance.now();
+  const step = () => { // whole pixels; back and forth at 80 px/s
+    const d = (phase + (performance.now() - t0) / 1000 * speed) % (2 * span);
+    b.style.left = 60 + Math.round(d < span ? d : 2 * span - d) + 'px'; requestAnimationFrame(step);
+  }; step();
+}
+if (task === 'popup') { button('Continue', 420 + Math.floor(rnd() * 300), 250 + Math.floor(rnd() * 150)); button('Back', 60, 560); }
+if (task === 'changed') place(['Blue', 'Green', 'Red', 'Yellow']);
+
+function showPopup() {
+  const t = [...stage.children].find(b => b.textContent === 'Continue').getBoundingClientRect();
+  popup.style.left = t.left - 200 + 'px'; popup.style.top = t.top - 140 + 'px';
+  const x = button('Close', 380, 250, popup); button('Subscribe', 30, 250, popup);
+  x.addEventListener('click', () => popup.style.display = 'none');
+  popup.style.display = 'block'; post('popup_shown');
+}
+document.addEventListener('mousedown', e => {
+  const b = e.target.closest('button');
+  const form = Object.fromEntries([...document.querySelectorAll('input')].map(i => [i.name, i.value]));
+  post('click', {target: b ? b.textContent : e.target.closest('label,input') ? 'field' : '', x: e.clientX, y: e.clientY, form});
+}, true);
+document.addEventListener('input', () => post('input'));
+if (q.get('popup') === 'now') showPopup();
+if (task === 'popup') { // the harness decides when the popup appears
+  const poll = setInterval(async () => {
+    const r = await (await fetch('/control?run=' + run)).json();
+    if (r.popup) { clearInterval(poll); showPopup(); }
+  }, 25);
+}
+const rects = {};
+document.querySelectorAll('button,input').forEach(e => { const r = e.getBoundingClientRect();
+  if (r.width) rects[e.textContent || e.name] = [r.left, r.top, r.width, r.height]; });
+post('ready', {rects, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio});
+</script>

@@ -1,0 +1,113 @@
+"""State shared by the four loops. Mutate it only on the event loop thread."""
+from __future__ import annotations
+
+import asyncio
+import time
+from collections import deque
+from collections.abc import Callable
+
+from .commands import Command, Frame
+
+
+class Signal:
+    """Broadcast wake-up: wait_for() re-checks its predicate on each notify()."""
+
+    def __init__(self) -> None:
+        self._event = asyncio.Event()
+
+    def notify(self) -> None:
+        event, self._event = self._event, asyncio.Event()
+        event.set()
+
+    async def wait_for(self, predicate: Callable[[], bool]) -> None:
+        while not predicate():
+            await self._event.wait()
+
+
+class AgentState:
+    def __init__(self, on_event: Callable[[dict], None] | None = None) -> None:
+        self.signal = Signal()
+        self.events: list[dict] = []
+        self._on_event = on_event
+        # observe: a single slot. A new frame replaces the old one, never queues.
+        self.frame: Frame | None = None
+        self.frame_seq = 0
+        self.frames_replaced = 0
+        self._frame_used = True
+        # listen
+        self.instruction = ""
+        self.intent_version = 0
+        self.intent_final = False
+        # infer -> execute
+        self.queue: deque[Command] = deque()
+        self.executing = False
+        self.dead_calls: set[int] = set()
+        self.reinfer = False
+        self.finished_version = 0  # the intent version that needs no more work
+        self.last_action_ts = float("-inf")
+        self.history: list[str] = []
+        self.killed = False
+
+    def log(self, kind: str, **data) -> None:
+        event = {"t": time.perf_counter(), "event": kind, **data}
+        self.events.append(event)
+        if self._on_event:
+            self._on_event(event)
+
+    def put_frame(self, frame: Frame) -> None:
+        """Publish a frame that differs meaningfully from the previous one."""
+        if not self._frame_used:
+            self.frames_replaced += 1
+        self.frame, self._frame_used = frame, False
+        self.frame_seq += 1
+        self.signal.notify()
+
+    def take_frame(self) -> Frame:
+        assert self.frame is not None
+        self._frame_used = True
+        return self.frame
+
+    def set_instruction(self, text: str, final: bool) -> None:
+        """Apply a transcript. Only changed words bump the version, so finalising
+        an unchanged partial keeps the work already started on it."""
+        text = " ".join(text.split())
+        if _words(text) != _words(self.instruction) or (self.intent_final and final):
+            self.intent_version += 1
+            self._flush("intent changed")
+            self.history.clear()
+            self.reinfer = False
+            self.intent_final = final
+        else:
+            self.intent_final = self.intent_final or final
+        self.instruction = text
+        self.log("intent", version=self.intent_version, text=text, final=final)
+        self.signal.notify()
+
+    def invalidate_call(self, call_id: int, reason: str) -> None:
+        """Drop everything left from one model call and look at the screen again."""
+        self.dead_calls.add(call_id)
+        self._flush(reason)
+        self.reinfer = True
+        self.signal.notify()
+
+    def finish(self, version: int) -> None:
+        self.finished_version = version
+        self._flush("finished")
+        self.signal.notify()
+
+    def kill(self) -> None:
+        """Latches. From another thread: loop.call_soon_threadsafe(state.kill)."""
+        self.killed = True
+        self._flush("killed")
+        self.log("killed")
+        self.signal.notify()
+
+    def _flush(self, reason: str) -> None:
+        if self.queue:
+            self.log("flushed", count=len(self.queue), reason=reason)
+            self.queue.clear()
+
+
+def _words(text: str) -> list[str]:
+    # Speech engines often add punctuation and capitals only when finalising.
+    return [w for w in (t.strip(".,!?;:").casefold() for t in text.split()) if w]

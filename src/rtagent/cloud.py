@@ -1,0 +1,185 @@
+"""Groq and Gemini behind the ModelProvider interface, over one kept-alive HTTP/2
+connection. Both get the same prompt, image and output format."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import os
+import time
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import cv2
+import httpx
+import numpy as np
+
+from .provider import InferRequest, Stage, Usage
+
+# Constant text first, so providers that cache prefixes can reuse it.
+SYSTEM_PROMPT = """You control a Windows PC. You get a screenshot and a spoken instruction.
+Reply only with JSON commands, one per line. No prose, no code fences.
+
+Coordinates x and y are integers from 0 to 1000, relative to the screenshot's width and height, at the centre of the target.
+
+{"action":"click","x":0,"y":0,"label":"exact visible text"}
+{"action":"double_click","x":0,"y":0,"label":"exact visible text"}
+{"action":"type","x":0,"y":0,"text":"what to type","label":"field name"}
+{"action":"key","key":"enter","label":"what this key will do"}
+{"action":"scroll","x":0,"y":0,"dy":-3}
+{"action":"done"}
+
+Rules:
+- type clicks the field at x,y itself. Do not click it first.
+- Act only on things visible in the screenshot. If a popup covers the target, close the popup and stop there.
+- If the instruction corrects itself, follow only the latest wish.
+- Never repeat an action listed as already done.
+- Add "destructive":true to anything that sends, deletes, buys or cannot be undone.
+- End with done when your commands complete the instruction. If you must see the result before continuing, stop without done.
+"""
+
+
+def user_text(r: InferRequest) -> str:
+    done = "\n".join(f"- {h}" for h in r.history) or "- nothing yet"
+    return f"Already done:\n{done}\n\nInstruction: {r.instruction}"
+
+
+def encode_jpeg(image: np.ndarray, width: int, quality: int) -> bytes:
+    h, w = image.shape[:2]
+    if w > width:
+        image = cv2.resize(image, (width, round(h * width / w)), interpolation=cv2.INTER_AREA)
+    ok, data = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        raise RuntimeError("JPEG encoding failed")
+    return data.tobytes()
+
+
+class ProviderError(RuntimeError):
+    def __init__(self, status: int, body: str, retry_after: str | None) -> None:
+        super().__init__(f"HTTP {status}: {body[:300]}")
+        self.status, self.retry_after = status, retry_after
+
+
+class _SseProvider:
+    mocked = False
+    coord_range = 1000
+    base_url = ""
+
+    def __init__(self, model: str, key: str, width: int = 1280, quality: int = 80,
+                 max_tokens: int = 400, base_url: str | None = None) -> None:
+        self.model, self.name = model, model
+        self.width, self.quality, self.max_tokens = width, quality, max_tokens
+        self._client = httpx.AsyncClient(
+            http2=True, base_url=base_url or self.base_url, headers=self._auth(key),
+            timeout=httpx.Timeout(20, connect=10),
+            limits=httpx.Limits(keepalive_expiry=300))
+
+    def _auth(self, key: str) -> dict[str, str]:
+        raise NotImplementedError
+
+    def _request(self, r: InferRequest, jpeg_b64: str) -> tuple[str, dict]:
+        raise NotImplementedError
+
+    def _parse(self, event: dict) -> tuple[str, Usage | None]:
+        raise NotImplementedError
+
+    async def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
+        t0 = time.perf_counter()
+        jpeg = await asyncio.to_thread(encode_jpeg, request.frame.image, self.width, self.quality)
+        path, body = self._request(request, base64.b64encode(jpeg).decode())
+        t1 = time.perf_counter()
+        yield Stage("encode", t1 - t0)
+        usage = None
+        async with self._client.stream("POST", path, json=body) as response:
+            if response.status_code != 200:
+                text = (await response.aread()).decode(errors="replace")
+                raise ProviderError(response.status_code, text, response.headers.get("retry-after"))
+            yield Stage("headers", time.perf_counter() - t1)
+            async for line in response.aiter_lines():
+                if not line.startswith("data:") or line.strip() == "data: [DONE]":
+                    continue
+                text, seen = self._parse(json.loads(line[5:]))
+                usage = seen or usage  # Gemini repeats running totals; keep the last
+                if text:
+                    yield text
+        if usage:
+            yield usage
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+
+class GroqProvider(_SseProvider):
+    base_url = "https://api.groq.com/openai/v1/"
+
+    def _auth(self, key: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {key}"}
+
+    def _request(self, r: InferRequest, jpeg_b64: str) -> tuple[str, dict]:
+        return "chat/completions", {
+            "model": self.model, "stream": True, "stream_options": {"include_usage": True},
+            "temperature": 0, "max_completion_tokens": self.max_tokens, "reasoning_effort": "none",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{jpeg_b64}"}},
+                    {"type": "text", "text": user_text(r)}]}]}
+
+    def _parse(self, event: dict) -> tuple[str, Usage | None]:
+        if "error" in event:
+            raise ProviderError(200, json.dumps(event["error"]), None)
+        choices = event.get("choices") or [{}]
+        text = (choices[0].get("delta") or {}).get("content") or ""
+        u = event.get("usage") or (event.get("x_groq") or {}).get("usage")
+        if not u:
+            return text, None
+        cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+        return text, Usage(u["prompt_tokens"], u["completion_tokens"], cached)
+
+
+class GeminiProvider(_SseProvider):
+    base_url = "https://generativelanguage.googleapis.com/v1beta/"
+
+    def _auth(self, key: str) -> dict[str, str]:
+        return {"x-goog-api-key": key}
+
+    def _request(self, r: InferRequest, jpeg_b64: str) -> tuple[str, dict]:
+        return f"models/{self.model}:streamGenerateContent?alt=sse", {
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [
+                {"inlineData": {"mimeType": "image/jpeg", "data": jpeg_b64}},
+                {"text": user_text(r)}]}],
+            "generationConfig": {"maxOutputTokens": self.max_tokens,
+                                 "thinkingConfig": {"thinkingLevel": "minimal"}}}
+
+    def _parse(self, event: dict) -> tuple[str, Usage | None]:
+        if "error" in event:
+            raise ProviderError(200, json.dumps(event["error"]), None)
+        candidates = event.get("candidates") or [{}]
+        parts = (candidates[0].get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        u = event.get("usageMetadata")
+        if not u:
+            return text, None
+        out = (u.get("candidatesTokenCount") or 0) + (u.get("thoughtsTokenCount") or 0)
+        return text, Usage(u.get("promptTokenCount") or 0, out, u.get("cachedContentTokenCount") or 0)
+
+
+def load_keys(root: Path) -> None:
+    """Read .env (or env/.env) without overriding variables that are already set."""
+    for path in (root / ".env", root / "env" / ".env"):
+        if path.is_file():
+            for line in path.read_text(encoding="utf-8-sig").splitlines():
+                name, eq, value = line.strip().removeprefix("export ").partition("=")
+                if eq and not name.startswith("#"):
+                    os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
+def make_provider(kind: str, **kw) -> _SseProvider:
+    cls, var, model = {
+        "groq": (GroqProvider, "GROQ_API_KEY", "qwen/qwen3.8-27b"),
+        "gemini": (GeminiProvider, "GEMINI_API_KEY", "gemini-3.5-flash-lite"),
+    }[kind]
+    if not os.environ.get(var):
+        raise SystemExit(f"{var} is not set. Add it to .env in the project folder.")
+    return cls(kw.pop("model", None) or model, os.environ[var], **kw)

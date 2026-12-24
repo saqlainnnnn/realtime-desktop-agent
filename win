@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run a module with Windows Python from WSL:  ./win -m rtagent.smoke
+root="$(cd "$(dirname "$0")" && pwd)"
+local_app="$(wslpath "$(cd /mnt/c && powershell.exe -NoProfile -Command '[Console]::Out.Write($env:LOCALAPPDATA)')")"
+export PYTHONPATH="$(wslpath -w "$root/src")" PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 PYTHONUNBUFFERED=1
+export WSLENV="${WSLENV:+$WSLENV:}PYTHONPATH:PYTHONDONTWRITEBYTECODE:PYTHONUTF8:PYTHONUNBUFFERED"
+cd /mnt/c && exec "$local_app/rtagent-venv/Scripts/python.exe" "$@"
