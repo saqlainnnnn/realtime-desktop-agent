@@ -69,11 +69,11 @@ async def main() -> None:
 
     print(f'Wait for the beep, then say: "{SAY[a.page]}"\n{KILL_KEY} ends the demo.')
     try:
-        async with kiosk(a.page, "demo", random.randrange(1, 10**6)) as (server, ready, in_front):
+        async with kiosk(a.page, "demo", random.randrange(1, 10**6)) as (server, ready, covered):
             captions = Captions() if a.captions else None
             cfg = InferConfig(calls_per_min=2.8, early_calls=False)
             async with desktop_agent(provider, live=True, cfg=cfg, on_event=on_event, hide=captions and captions.rect) as state:
-                state.screen_ok = in_front
+                state.covered_by = covered
                 state.log("page", rects=ready["rects"], dpr=ready["dpr"])
                 ears = asyncio.create_task(listen(state, microphone()))
                 ended = asyncio.create_task(state.signal.wait_for(lambda: state.killed))

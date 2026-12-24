@@ -73,12 +73,12 @@ def shows_button(image, x, y):
 
 async def live_run(run: int, provider) -> bool:
     name = f"smoke{run}"
-    async with kiosk("static", name, 6 + run) as (server, ready, in_front):
+    async with kiosk("static", name, 6 + run) as (server, ready, covered):
         x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
         model = provider or click_then_done(x + w // 2, y + h // 2, "Archive")
         cfg = InferConfig(calls_per_min=2.8) if provider else FAST
         async with desktop_agent(model, live=True, cfg=cfg) as state:
-            state.screen_ok = in_front
+            state.covered_by = covered
             began = time.perf_counter()
             try:
                 # The page reports ready before Windows has finished showing it.

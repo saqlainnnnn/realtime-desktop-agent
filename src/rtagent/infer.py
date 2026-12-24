@@ -124,7 +124,7 @@ class InferLoop:
         # check again rather than spend quota on a superseded instruction.
         if s.killed or s.intent_version != version:
             return
-        if (delay := self.limiter.delay()) > 0:
+        if (delay := self.limiter.delay()) > 0.05:
             s.log("waiting_for_quota", seconds=round(delay, 1))
         waited = await self.limiter.acquire()
         if s.intent_version != version or not s.check_screen():

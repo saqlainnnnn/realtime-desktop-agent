@@ -40,24 +40,29 @@ def bring_to_front(hwnd: int) -> None:
         ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
 
 
-def fills_screen(hwnd: int) -> bool:
-    """Is this window what you actually see, across the whole primary monitor?"""
+def covered_by(hwnd: int) -> str:
+    """The kind of window hiding part of this one on the primary monitor, or "" if none.
+    Never the title: titles can be private, and logs get published."""
     user32 = ctypes.windll.user32
     user32.WindowFromPoint.argtypes, user32.WindowFromPoint.restype = [ctypes.c_int64], ctypes.c_void_p
     user32.GetAncestor.argtypes, user32.GetAncestor.restype = [ctypes.c_void_p, ctypes.c_uint], ctypes.c_void_p
+    user32.GetClassNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
     w, h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
     for fx in (0.02, 0.25, 0.5, 0.75, 0.98):
         for fy in (0.02, 0.25, 0.5, 0.75, 0.98):
             x, y = int(w * fx), int(h * fy)
-            if user32.GetAncestor(user32.WindowFromPoint(x | y << 32), 2) != hwnd:
-                return False
-    return True
+            top = user32.GetAncestor(user32.WindowFromPoint(x | y << 32), 2)
+            if top != hwnd:
+                name = ctypes.create_unicode_buffer(100)
+                user32.GetClassNameW(top, name, 100)
+                return f"{name.value or 'unknown window'} at {x},{y}"
+    return ""
 
 
 @asynccontextmanager
 async def kiosk(task: str, run: str, seed: int):
     """Yields the page server, the page's own report of where its buttons are, and a
-    check that the page is still what the screen shows. Raises if it never is."""
+    check that names whatever covers the page. Raises if the page never gets in front."""
     from .win import make_dpi_aware
     make_dpi_aware()
     server = PageServer()
@@ -73,12 +78,12 @@ async def kiosk(task: str, run: str, seed: int):
                 hwnd = find_window(title)
                 bring_to_front(hwnd)
                 try:
-                    await until(lambda: fills_screen(hwnd), 5)
+                    await until(lambda: not covered_by(hwnd), 5)
                 except TimeoutError:
                     raise SystemExit("The test page is not in front of everything, so nothing was "
                                      "sent or clicked. Close other always-on-top windows and retry.") from None
                 await asyncio.sleep(0.7)  # let the full-screen animation finish
-                yield server, server.of(run, "ready")[-1], lambda: fills_screen(hwnd)
+                yield server, server.of(run, "ready")[-1], lambda: covered_by(hwnd)
             finally:
                 chrome.terminate()
                 chrome.wait(5)

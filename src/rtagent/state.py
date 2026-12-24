@@ -48,8 +48,8 @@ class AgentState:
         self.lost_targets = 0  # in a row, for the current instruction
         self.last_done: tuple | None = None  # (intent version, action, label, text)
         self.last_action_ts = float("-inf")
-        # Set by the test pages: is the screen showing only what it should?
-        self.screen_ok: Callable[[], bool] = lambda: True
+        # Set by the test pages: what is covering the page, or "" if nothing is.
+        self.covered_by: Callable[[], str] = lambda: ""
         self.history: list[str] = []
         self.killed = False
 
@@ -115,8 +115,8 @@ class AgentState:
 
     def check_screen(self) -> bool:
         """Before sending or clicking anything. Stops the agent if the page is covered."""
-        if not self.killed and not self.screen_ok():
-            self.log("wrong_screen", reason="the test page is not in front")
+        if not self.killed and (window := self.covered_by()):
+            self.log("wrong_screen", covered_by=window)
             self.kill()
         return not self.killed
 

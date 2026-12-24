@@ -146,7 +146,7 @@ def plain(e: dict) -> str:
         "repeat_ignored": f'already did that, not repeating {e.get("label")}',
         "gave_up": "the target keeps changing, giving up",
         "cancelled": "cancelled",
-        "wrong_screen": "the test page is not in front, stopping",
+        "wrong_screen": f'the test page is covered by {e.get("covered_by")}, stopping',
         "call_error": "" if "HTTP 429" in e.get("error", "") else f'the model failed: {e.get("error")}',
         "invalid_command": f'ignored a bad reply: {e.get("error")}',
         "killed": "stopped",

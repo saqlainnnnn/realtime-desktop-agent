@@ -33,7 +33,8 @@ Rules:
 - To type, use the number of the empty input box, not of its caption. type clicks the box itself.
 - If the target is not visible, something may be covering it. If a popup is open, click the button that closes the popup, then stop without done.
 - If the instruction names nothing you can see and no popup is open, do not click something else. Reply with done.
-- If the instruction corrects itself, follow only the latest wish.
+- The instruction comes from speech recognition, so some words may be misheard. Go by the closest sensible meaning.
+- If the user changes their mind, do only the latest wish. A "no" or "wait" between two requests cancels the one before it: "click A no no click B" means click only B.
 - Never repeat an action listed as already done.
 - Add "destructive":true only to things that send, delete, buy or cannot be undone.
 - End with done only when your commands, or those already done, complete the instruction. While nothing has been done yet, done is never the whole reply.

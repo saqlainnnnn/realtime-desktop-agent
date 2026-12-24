@@ -345,7 +345,7 @@ def test_numbered_model_sees_marks_and_clicks_the_real_pixels():
 def test_nothing_is_sent_or_clicked_when_the_wrong_window_is_in_front():
     async def go(covered_from_start):
         async with agent(lambda r: [click(), DONE], first_token_s=0.03) as (s, w, m):
-            s.screen_ok = lambda: not covered_from_start and not m.requests
+            s.covered_by = lambda: "Popup" if covered_from_start or m.requests else ""
             s.set_instruction("click save", True)
             await until(lambda: s.killed)
             await asyncio.sleep(0.05)
