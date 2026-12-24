@@ -72,7 +72,7 @@ document.addEventListener('mousedown', e => {
   if (b) document.getElementById('last').textContent = 'Clicked: ' + b.textContent;
   post('click', {target: b ? b.textContent : e.target.closest('label,input') ? 'field' : '', x: e.clientX, y: e.clientY, form});
 }, true);
-document.addEventListener('input', () => post('input'));
+document.addEventListener('input', e => post('input', {name: e.target.name, value: e.target.value}));
 if (q.get('popup') === 'now') showPopup();
 if (task === 'popup') { // the harness decides when the popup appears
   const poll = setInterval(async () => {

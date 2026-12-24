@@ -73,6 +73,7 @@ class _SseProvider:
                  max_tokens: int = 400, base_url: str | None = None) -> None:
         self.model, self.name = model, model
         self.width, self.quality, self.max_tokens = width, quality, max_tokens
+        self.calls_left = ""  # today, as the provider last told us
         self._client = httpx.AsyncClient(
             http2=True, base_url=base_url or self.base_url, headers=self._auth(key),
             timeout=httpx.Timeout(20, connect=10),
@@ -101,6 +102,7 @@ class _SseProvider:
         yield Stage("encode", t1 - t0)
         usage = None
         async with self._client.stream("POST", path, json=body) as response:
+            self.calls_left = response.headers.get("x-ratelimit-remaining-requests", self.calls_left)
             if response.status_code != 200:
                 text = (await response.aread()).decode(errors="replace")
                 raise ProviderError(response.status_code, text, response.headers.get("retry-after"))

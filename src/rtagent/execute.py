@@ -12,6 +12,13 @@ from .staleness import StalenessConfig, check_target
 from .state import AgentState
 
 
+def describe(c: Command) -> str:
+    """How the model is told about an action already done."""
+    if c.action == "type":
+        return f"typed {c.text!r} into {c.label or 'a field'}"
+    return f"{c.action} {c.label or c.key}".strip()
+
+
 class InputBackend(Protocol):
     """Calls are synchronous and short: nothing may run between check and act."""
 
@@ -123,8 +130,7 @@ class Executor:
         if not self._obsolete(c):
             if not c.reversible:
                 s.last_done = (c.intent_version, c.action, c.label, c.text)
-            s.history.append(f"typed {c.text!r} into {c.label or 'a field'}" if c.action == "type"
-                             else f"{c.action} {c.label or c.key}".strip())
+            s.history.append(describe(c))
         return ("relocated" if moved else "ok") if complete else "interrupted"
 
     async def perform(self, c: Command) -> bool:

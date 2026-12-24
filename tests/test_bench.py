@@ -2,15 +2,13 @@
 import asyncio
 
 from rtagent.baseline import run_baseline
-from rtagent.bench import Task, cost, counts_for_speed, judge, spread, summary
+from rtagent.bench import TASKS, cost, counts_for_speed, drive_baseline, judge, spread, stages, summary
 from rtagent.cloud import ProviderError
 from rtagent.infer import RateLimiter
 from rtagent.provider import MockProvider
 from rtagent.state import AgentState
 from test_loops import DONE, World, click
 from test_units import screen
-
-TASK = Task("click archive", ("Archive",))
 
 
 def baseline(script, state=None, limiter=None, **mock):
@@ -59,27 +57,87 @@ def test_a_refused_baseline_call_is_logged_and_sets_the_wait():
     state, world, _ = baseline(refuse, limiter=limiter)
     assert world.actions == [] and 8.5 < limiter.delay() <= 9
     c = cost(state.events)
-    assert c["refused"] == 1 and c["calls_without_usage"] == 1
+    assert c["refused"] == 1 and c["cut_short"] == 0
 
 
-def seen(*targets):
-    return [{"target": t, "t": 10 + i} for i, t in enumerate(targets, 1)]
+def seen(*targets, form=None):
+    return [{"target": t, "t": 10 + i, "form": form or {}} for i, t in enumerate(targets, 1)]
+
+
+def score(name, clicks, inputs=(), popup_at=None):
+    return judge(TASKS[name], clicks, list(inputs), popup_at, 10)
 
 
 def test_the_page_decides_success_and_wrong_clicks():
-    good = judge(TASK, seen("Archive"), 10)
+    good = score("static", seen("Archive"))
     assert good["success"] and good["first_ms"] == good["task_ms"] == 1000
-    late = judge(TASK, seen("Export", "Archive"), 10)
+    late = score("static", seen("Export", "Archive"))
     assert not late["success"] and late["wrong_clicks"] == 1 and late["first_ms"] == 2000
-    assert not judge(TASK, seen("Archive", "Archive"), 10)["success"]  # clicked twice
-    missed = judge(TASK, seen(""), 10)  # empty space
+    assert not score("static", seen("Archive", "Archive"))["success"]  # clicked twice
+    missed = score("static", seen(""))  # empty space
     assert missed["wrong_clicks"] == 1 and missed["first_ms"] is None
-    assert not judge(TASK, [], 10)["success"]
+    assert not score("static", [])["success"]
+    assert not score("changed", seen("Blue", "Green"))["success"]
+
+
+def test_the_form_counts_from_the_first_correct_letter_and_needs_every_field():
+    right = {"name": "Asha", "email": "", "city": "Pune"}
+    letters = [{"t": 10.4, "name": "email", "value": "A"}, {"t": 10.5, "name": "name", "value": "As"}]
+    good = score("form", seen("field", "Save", form=right), letters)
+    assert good["success"] and good["first_ms"] == 500 and good["task_ms"] == 2000
+    assert not score("form", seen("Save", form={**right, "name": "AshaAsha"}), letters)["success"]
+    assert not score("form", seen("Save", "Save", form=right), letters)["success"]
+
+
+def test_the_popup_must_be_closed_only_if_it_came_first():
+    assert score("popup", seen("Close", "Continue"), popup_at=10.5)["success"]
+    assert not score("popup", seen("Subscribe", "Continue"), popup_at=10.5)["success"]
+    assert not score("popup", seen(""), popup_at=10.5)["success"]
+    assert score("popup", seen("Continue"), popup_at=11.5)["success"]  # beat the popup
+
+
+def test_one_action_baseline_looks_again_after_every_action():
+    world = World(screen((300, 300, "Save")))
+    steps = [click("One", 1, 1), click("Two", 2, 2), DONE]
+    model = MockProvider(lambda r: steps[len(r.history):])
+    asyncio.run(run_baseline(AgentState(), model, world, world.capture, "both", RateLimiter(1000), True))
+    assert world.actions == [("click", 1, 1), ("click", 2, 2)]
+    assert [r.history for r in model.requests] == [(), ("click One",), ("click One", "click Two")]
+
+
+def test_baseline_finishes_one_instruction_before_the_next():
+    async def go():
+        class Over:
+            over = True
+        said, log = asyncio.Queue(), []
+
+        async def act(text):
+            log.append(f"start {text}")
+            await asyncio.sleep(0.01)
+            log.append(f"end {text}")
+        for text in ("blue", "green"):
+            said.put_nowait(text)
+        await drive_baseline(AgentState(), Over(), said, act)
+        return log
+    assert asyncio.run(go()) == ["start blue", "end blue", "start green", "end green"]
+
+
+def test_stages_add_up_to_the_time_of_the_action():
+    events = [{"t": 10.4, "event": "intent", "final": True},
+              {"t": 10.41, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.01},
+              {"t": 10.41, "event": "call_start", "call_id": 1},
+              {"t": 10.42, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.01},
+              {"t": 10.62, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.2},
+              {"t": 10.7, "event": "first_token", "call_id": 1}, {"t": 10.75, "event": "act"}]
+    parts = stages(events, 10)
+    assert parts["hear"] == 400 and parts["first token"] == 80 and parts["reply to action"] == 50
+    assert sum(parts.values()) == 750
+    assert stages([], 10) == {}
 
 
 def test_quota_delays_are_left_out_of_speed_but_still_counted():
     base = {"task": "static", "run": 1, "mocked": False, "error": "", "invalid": "", "success": True, "wrong_clicks": 0,
-            "calls": 1, "tokens_in": 1000, "tokens_out": 100, "list_price_usd": 0.0012,
+            "calls": 1, "tokens_in": 1000, "tokens_out": 100, "cut_short": 0, "stages": {},
             "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
     slow = {**base, "first_ms": 9000, "task_ms": 9000, "refused": 1}
     assert counts_for_speed(base) and not counts_for_speed(slow)
@@ -91,7 +149,7 @@ def test_quota_delays_are_left_out_of_speed_but_still_counted():
 def test_a_covered_page_is_reported_but_not_scored():
     ok = {"task": "static", "run": 1, "mode": "agent", "mocked": False, "error": "", "invalid": "",
           "success": True, "wrong_clicks": 0, "calls": 1, "tokens_in": 1, "tokens_out": 1,
-          "list_price_usd": 0, "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
+          "cut_short": 0, "stages": {}, "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
     text = summary([{**ok, "run": 2, "success": False, "first_ms": None, "invalid": "Shell_TrayWnd"}, ok])
     assert "1/1 succeeded" in text and "run 2 invalid, page covered by Shell_TrayWnd" in text
 
