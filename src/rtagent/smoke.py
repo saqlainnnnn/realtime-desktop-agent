@@ -73,7 +73,7 @@ def shows_button(image, x, y):
 
 async def live_run(run: int, provider) -> bool:
     name = f"smoke{run}"
-    async with kiosk("static", name, 6 + run) as (server, ready, covered):
+    async with kiosk("static", name, 6 + run) as (server, ready, covered, _):
         x, y, w, h = (round(v * ready["dpr"]) for v in ready["rects"]["Archive"])
         model = provider or click_then_done(x + w // 2, y + h // 2, "Archive")
         cfg = InferConfig(calls_per_min=2.8) if provider else FAST

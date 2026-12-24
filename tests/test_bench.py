@@ -78,7 +78,7 @@ def test_the_page_decides_success_and_wrong_clicks():
 
 
 def test_quota_delays_are_left_out_of_speed_but_still_counted():
-    base = {"task": "static", "run": 1, "mocked": False, "error": "", "success": True, "wrong_clicks": 0,
+    base = {"task": "static", "run": 1, "mocked": False, "error": "", "invalid": "", "success": True, "wrong_clicks": 0,
             "calls": 1, "tokens_in": 1000, "tokens_out": 100, "list_price_usd": 0.0012,
             "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
     slow = {**base, "first_ms": 9000, "task_ms": 9000, "refused": 1}
@@ -86,6 +86,14 @@ def test_quota_delays_are_left_out_of_speed_but_still_counted():
     assert not counts_for_speed({**base, "quota_wait_ms": 800})
     text = summary([{**base, "mode": "agent"}, {**slow, "mode": "agent"}])
     assert "2/2 succeeded" in text and "9000" not in text and "1 run(s) not timed" in text
+
+
+def test_a_covered_page_is_reported_but_not_scored():
+    ok = {"task": "static", "run": 1, "mode": "agent", "mocked": False, "error": "", "invalid": "",
+          "success": True, "wrong_clicks": 0, "calls": 1, "tokens_in": 1, "tokens_out": 1,
+          "list_price_usd": 0, "first_ms": 500, "task_ms": 500, "refused": 0, "quota_wait_ms": 0}
+    text = summary([{**ok, "run": 2, "success": False, "first_ms": None, "invalid": "Shell_TrayWnd"}, ok])
+    assert "1/1 succeeded" in text and "run 2 invalid, page covered by Shell_TrayWnd" in text
 
 
 def test_p95_only_with_enough_runs():

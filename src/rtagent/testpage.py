@@ -62,7 +62,7 @@ def covered_by(hwnd: int) -> str:
 @asynccontextmanager
 async def kiosk(task: str, run: str, seed: int):
     """Yields the page server, the page's own report of where its buttons are, and a
-    check that names whatever covers the page. Raises if the page never gets in front."""
+    check that names whatever covers the page, and a way to put it back in front. Raises if the page never gets in front."""
     from .win import make_dpi_aware
     make_dpi_aware()
     server = PageServer()
@@ -76,14 +76,22 @@ async def kiosk(task: str, run: str, seed: int):
                 title = "rtagent " + server.url.removeprefix("http://")
                 await until(lambda: find_window(title))
                 hwnd = find_window(title)
+
+                async def to_front() -> None:
+                    """Also needed after a long wait: the taskbar likes to come back."""
+                    if not covered_by(hwnd):
+                        return
+                    bring_to_front(hwnd)
+                    try:
+                        await until(lambda: not covered_by(hwnd), 5)
+                    except TimeoutError:
+                        raise SystemExit("The test page is not in front of everything, so nothing was "
+                                         "sent or clicked. Close other always-on-top windows and retry.") from None
+                    await asyncio.sleep(0.7)  # let the animation finish
                 bring_to_front(hwnd)
-                try:
-                    await until(lambda: not covered_by(hwnd), 5)
-                except TimeoutError:
-                    raise SystemExit("The test page is not in front of everything, so nothing was "
-                                     "sent or clicked. Close other always-on-top windows and retry.") from None
-                await asyncio.sleep(0.7)  # let the full-screen animation finish
-                yield server, server.of(run, "ready")[-1], lambda: covered_by(hwnd)
+                await to_front()
+                await asyncio.sleep(0.7)
+                yield server, server.of(run, "ready")[-1], lambda: covered_by(hwnd), to_front
             finally:
                 chrome.terminate()
                 chrome.wait(5)

@@ -71,7 +71,11 @@ def summary(results: list[dict]) -> str:
     out = []
     for task in dict.fromkeys(r["task"] for r in results):
         for mode in ("baseline", "agent"):
-            rs = [r for r in results if (r["task"], r["mode"]) == (task, mode)]
+            every = [r for r in results if (r["task"], r["mode"]) == (task, mode)]
+            # Another window over the page breaks the test, whichever design is running.
+            rs = [r for r in every if not r["invalid"]]
+            out += [f"{task} / {mode}: run {r['run']} invalid, page covered by {r['invalid']}"
+                    for r in every if r["invalid"]]
             if not rs:
                 continue
             fast = [r for r in rs if counts_for_speed(r)]
@@ -114,12 +118,12 @@ def page_visible(image, ready: dict) -> bool:
 
 async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter) -> tuple[dict, list[dict]]:
     task, page_run = TASKS[name], f"{mode}{run}"
-    result = {"task": name, "mode": mode, "run": run, "seed": 1000 + run, "error": "", "killed": False,
+    result = {"task": name, "mode": mode, "run": run, "seed": 1000 + run, "error": "", "killed": False, "invalid": "",
               "mocked": provider is None}
     began, clicks, events = 0.0, [], []
     try:
         # The same seed gives both the same button layout.
-        async with kiosk(name, page_run, result["seed"]) as (server, ready, covered):
+        async with kiosk(name, page_run, result["seed"]) as (server, ready, covered, to_front):
             model = provider or fake_model(task, ready)
             # Enough quota for a second look, so the free tier's wait falls between runs.
             await limiter.ready(2)
@@ -129,6 +133,7 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
                 state = up[0] if mode == "baseline" else up
                 state.covered_by, events = covered, state.events
                 try:
+                    await to_front()
                     if mode == "baseline":
                         from .win import WindowsInput
                         screen = up[1]
@@ -146,7 +151,8 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
                     await asyncio.sleep(0.3)  # a late or second click must still count
                 finally:
                     clicks = server.of(page_run, "click")
-                    result["killed"] = state.killed
+                    result["invalid"] = next((e["covered_by"] for e in events if e["event"] == "wrong_screen"), "")
+                    result["killed"] = state.killed and not result["invalid"]
                     state.log("page_saw", clicks=clicks)
     except (Exception, SystemExit) as e:
         result["error"] = repr(e)
@@ -171,16 +177,21 @@ async def main() -> None:
             for run in range(1, a.runs + 1):
                 # Swap who goes first, so neither always gets the warmer connection.
                 for mode in ("baseline", "agent") if run % 2 else ("agent", "baseline"):
-                    r, events = await one_run(mode, task, run, provider, limiter)
-                    results.append(r)
-                    # Saved after every run, so stopping early loses nothing.
-                    (folder / f"{task}-{run}-{mode}.jsonl").write_text(
-                        "".join(json.dumps(e) + "\n" for e in [{"event": "result", **r}, *events]), encoding="utf-8")
-                    print(f"  {task} {run} {mode}: {'ok' if r['success'] else 'FAILED'}, "
-                          f"{r['first_ms']} ms, clicked {r['clicked']} {r['error']}", flush=True)
-                    if r["killed"]:
-                        print("stopped early")
-                        return
+                    for attempt in (1, 2):  # an invalid run is repeated once
+                        r, events = await one_run(mode, task, run, provider, limiter)
+                        results.append(r)
+                        # Saved after every run, so stopping early loses nothing.
+                        (folder / f"{task}-{run}-{mode}-try{attempt}.jsonl").write_text(
+                            "".join(json.dumps(e) + "\n" for e in [{"event": "result", **r}, *events]),
+                            encoding="utf-8")
+                        verdict = "INVALID" if r["invalid"] else "ok" if r["success"] else "FAILED"
+                        print(f"  {task} {run} {mode}: {verdict}, {r['first_ms']} ms, "
+                              f"clicked {r['clicked']} {r['invalid']}{r['error']}", flush=True)
+                        if r["killed"]:
+                            print("stopped early")
+                            return
+                        if not r["invalid"]:
+                            break
     finally:
         if provider:
             await provider.aclose()
