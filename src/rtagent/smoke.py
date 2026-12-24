@@ -89,6 +89,7 @@ async def live():
                 await until(lambda: finished(state) or state.killed)
                 await asyncio.sleep(0.3)
                 clicks = server.of("smoke", "click")
+                state.log("page_saw", clicks=[{k: c[k] for k in ("target", "x", "y")} for c in clicks])
                 print("page saw:", [c["target"] for c in clicks])
                 if clicks:
                     print(f"instruction to click: {(clicks[0]['t'] - began) * 1000:.0f} ms (MOCK model, 200 ms fake delay)")

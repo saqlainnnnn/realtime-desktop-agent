@@ -9,6 +9,7 @@ import pytest
 from rtagent.cloud import GeminiProvider, GroqProvider, ProviderError
 from rtagent.commands import InvalidCommand, parse_command
 from rtagent.marks import Mark
+from rtagent.pageserver import PageServer
 from rtagent.provider import InferRequest, Stage, Usage
 from test_units import FRAME
 
@@ -93,3 +94,24 @@ def test_marks_become_pixels_and_unknown_marks_are_rejected():
             parse_command('{"action":"click","label":"Save",%s}' % bad, FRAME, 1, 1, marks)
     with pytest.raises(InvalidCommand):  # typing into whatever has focus is a guess
         parse_command('{"action":"type","text":"hi"}', FRAME, 1, 1, marks)
+
+
+def test_page_server_survives_a_browser_that_disconnects(capfd):
+    import socket
+    import struct
+    import time
+    import urllib.request
+    server = PageServer()
+    try:
+        s = socket.create_connection(server._http.server_address)
+        s.sendall(b"GET /control?run=a HTTP/1.1\r\nHost: x\r\n\r\n")
+        s.recv(100)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # reset on close
+        s.close()
+        time.sleep(0.1)
+        body = b'{"type":"click","run":"a","target":"Archive"}'
+        urllib.request.urlopen(server.url + "/event", data=body, timeout=2).read()
+        assert server.of("a", "click")[0]["target"] == "Archive"
+        assert "Traceback" not in capfd.readouterr().err
+    finally:
+        server.close()
