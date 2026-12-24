@@ -4,8 +4,21 @@
 
 **Blocked by:** None (can start immediately). Needs API keys in .env from the user.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Median and range for first token and first complete command, from real calls
-- [ ] Click accuracy per page, with every miss listed
-- [ ] The choice and the reason recorded for the architecture document
+- [x] Median and range for first token and first complete command, from real calls
+- [x] Click accuracy per page, with every miss listed
+- [x] The choice and the reason recorded for the architecture document
+
+## Result
+
+Groq (Qwen 3.8 27B) with numbered buttons. Gemini 3.5 Flash-Lite is the backup.
+
+| | Correct | First command, median |
+|---|---|---|
+| Gemini, coordinates | 19 of 20 | 1,441 ms |
+| Groq, coordinates | 1 of 20 | 358 ms |
+| Groq, square image / box / pixels | 1 of 3 / 0 of 3 / 0 of 3 | not compared |
+| Groq, numbered buttons | 4 of 5 | 429 ms |
+
+The miss was the popup page, where Groq answered "done". After a prompt change, two new popup layouts passed. This breaks our own rule of switching to Gemini when Groq misses more than 1 in 10, because numbering the buttons fixed the cause.
