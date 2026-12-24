@@ -52,13 +52,17 @@ class Endpointer:
 
 
 class SmallestSpeech:
-    """One open connection. on_text(text, final) gets the whole utterance so far."""
+    """One open connection to the speech service.
 
-    def __init__(self, key: str, on_text: Callable[[str, bool], None],
-                 on_message: Callable[[dict], None] = lambda m: None, url: str = URL) -> None:
-        self._key, self._on_text, self._on_message, self._url = key, on_text, on_message, url
-        self._done = ""  # text of segments the service has already closed
-        self._latest = ""
+    on_segment(text, kind): "partial" replaces the last partial; "final" closes a
+    segment; "finalized" closes the one that finalize() asked for."""
+
+    # The service needs silence after a word before it commits to it. Sending that
+    # silence at once, instead of waiting for it, keeps the last word.
+    PAD = bytes(RATE * 300 // 1000 * 2)
+
+    def __init__(self, key: str, on_segment: Callable[[str, str], None], url: str = URL) -> None:
+        self._key, self._on_segment, self._url = key, on_segment, url
 
     async def __aenter__(self) -> SmallestSpeech:
         import websockets
@@ -81,34 +85,25 @@ class SmallestSpeech:
         await self._ws.send(chunk)
 
     async def finalize(self) -> None:
+        await self._ws.send(self.PAD)
         await self._ws.send('{"type":"finalize"}')
 
     async def _read(self) -> None:
         async for raw in self._ws:
             m = json.loads(raw)
-            self._on_message(m)
             if m.get("type") == "error" or m.get("status") == "error":
                 raise RuntimeError(f"speech service: {str(m)[:300]}")
-            if m.get("type", "transcription") != "transcription":
-                continue
-            text = " ".join((self._done + " " + (m.get("transcript") or "")).split())
-            if m.get("from_finalize"):
-                self._done = self._latest = ""
-                if text:
-                    self._on_text(text, True)
-            else:
-                if m.get("is_final"):
-                    self._done = text
-                if text and text != self._latest:
-                    self._latest = text
-                    self._on_text(text, False)
+            if m.get("type", "transcription") == "transcription":
+                kind = ("finalized" if m.get("from_finalize") else
+                        "final" if m.get("is_final") else "partial")
+                self._on_segment((m.get("transcript") or "").strip(), kind)
 
 
-def make_speech(on_text: Callable[[str, bool], None], **kw) -> SmallestSpeech:
+def make_speech(on_segment: Callable[[str, str], None]) -> SmallestSpeech:
     key = os.environ.get("SMALLEST_API_KEY")
     if not key:
         raise SystemExit("SMALLEST_API_KEY is not set. Add it to .env in the project folder.")
-    return SmallestSpeech(key, on_text, **kw)
+    return SmallestSpeech(key, on_segment)
 
 
 def read_wav(path: Path) -> list[bytes]:

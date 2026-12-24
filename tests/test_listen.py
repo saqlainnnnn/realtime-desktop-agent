@@ -1,0 +1,112 @@
+import asyncio
+
+import pytest
+
+from rtagent.listen import ListenConfig, Listener, is_stop
+from rtagent.state import AgentState
+from test_loops import DONE, agent, click, line, outcomes, until
+
+CFG = ListenConfig(late_word_s=0.03, join_s=0.1, join_unfinished_s=0.3)
+
+
+def hear(*steps, state=None):
+    """steps: "(" speech starts, ")" speech ends, a number waits, (text, kind) is a message."""
+    state = state or AgentState()
+
+    async def go():
+        ear = Listener(state, CFG)
+        for s in steps:
+            if s == "(":
+                ear.speech_started()
+            elif s == ")":
+                ear.speech_ended()
+            elif isinstance(s, float):
+                await asyncio.sleep(s)
+            else:
+                ear.segment(*s)
+    asyncio.run(go())
+    return [e["text"] for e in state.events if e["event"] == "intent" and e["final"]], state
+
+
+def test_a_finished_sentence_acts_at_once():
+    acted, _ = hear("(", ("Click the", "partial"), ")", ("Click the archive button", "finalized"))
+    assert acted == ["Click the archive button"]
+
+
+def test_a_late_last_word_is_waited_for():  # clip 3
+    acted, s = hear("(", ")", ("Click", "finalized"), 0.01, ("start", "final"))
+    assert acted == ["Click start"]
+
+
+def test_a_fragment_never_acts():
+    acted, s = hear("(", ")", ("then click", "finalized"), 0.06)
+    assert acted == [] and s.events[-1]["event"] == "incomplete"
+
+
+def test_a_long_pause_after_a_fragment_still_joins():
+    acted, _ = hear("(", ")", ("Click", "finalized"), 0.2, "(", ")", ("Continue.", "finalized"))
+    assert acted == ["Click Continue."]
+
+
+def test_a_correction_joins_and_keeps_history():  # clip 5
+    acted, s = hear("(", ")", ("Click blue.", "finalized"), "(", ("um", "partial"), ("no wait", "partial"),
+                    ("no wait, click green", "partial"), ")", ("no wait, click green.", "finalized"))
+    assert acted == ["Click blue.", "Click blue. no wait, click green."]
+
+
+def test_a_new_instruction_after_a_while_stands_alone():
+    acted, _ = hear("(", ")", ("Click blue.", "finalized"), 0.15, "(", ")", ("Scroll down", "finalized"))
+    assert acted == ["Click blue.", "Scroll down"]
+
+
+def test_a_cough_does_not_disturb_the_work():
+    acted, s = hear("(", ")", ("Click blue.", "finalized"), "(", ("um", "partial"), ")", ("Um.", "finalized"),
+                    0.15, "(", ")", ("", "finalized"))
+    assert acted == ["Click blue."] and s.intent_version == 1
+
+
+def test_saying_the_same_thing_again_later_is_a_new_request():
+    again = ["(", ("Click next", "partial"), ")", ("Click next.", "finalized")]
+    acted, s = hear(*again, 0.15, *again)
+    assert acted == ["Click next."] * 2 and s.intent_version == 2
+
+
+def test_resuming_before_the_reply_arrives_does_not_act_early():
+    acted, _ = hear("(", ")", "(", ("Set the name", "finalized"), ")", ("to Asha", "finalized"))
+    assert acted == ["Set the name to Asha"]
+
+
+@pytest.mark.parametrize("text,stops", [
+    ("Stop.", True), ("Never mind", True), ("click blue, never mind", True), ("Cancel that.", True),
+    ("click stop", False), ("press cancel", False), ("stop the video", False), ("", False)])
+def test_stop_words(text, stops):
+    assert is_stop(text) is stops
+
+
+def test_stop_cancels_the_model_call_without_a_new_one():
+    async def go():
+        async with agent(lambda r: [click(), DONE], first_token_s=0.1) as (s, w, m):
+            ear = Listener(s, CFG)
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click save", "finalized")
+            await until(lambda: m.requests)
+            ear.speech_started(); ear.segment("stop", "partial")
+            await until(lambda: m.aborted)
+            ear.speech_ended(); ear.segment("Stop.", "finalized")
+            await asyncio.sleep(0.15)
+            assert w.actions == [] and len(m.requests) == 1
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click save", "finalized")
+            await until(lambda: "done" in outcomes(s))  # and it still works afterwards
+            assert w.actions == [("click", 300, 300)]
+    asyncio.run(go())
+
+
+def test_correction_tells_the_model_what_was_already_done():
+    async def go():
+        async with agent(lambda r: [line("scroll", dy=len(r.history) + 1), DONE]) as (s, w, m):
+            ear = Listener(s, ListenConfig())
+            ear.speech_started(); ear.speech_ended(); ear.segment("Scroll down", "finalized")
+            await until(lambda: "done" in outcomes(s))
+            ear.speech_started(); ear.speech_ended(); ear.segment("scroll more", "finalized")
+            await until(lambda: outcomes(s).count("done") == 2)
+            assert m.requests[1].instruction == "Scroll down scroll more" and m.requests[1].history
+    asyncio.run(go())

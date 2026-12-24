@@ -21,20 +21,19 @@ SENTENCES = {
 
 
 async def record(number: int) -> None:
-    await asyncio.to_thread(input, f'\n{number}. Press Enter, wait one second, then say:\n   "{SENTENCES[number]}"\n')
-    # A long pause ends the recording, so the pause in number 5 does not.
-    ends, chunks, spoke = Endpointer(silence_ms=1500), [], False
+    await asyncio.to_thread(input, f'\n{number}. Press Enter to start, then say:\n   "{SENTENCES[number]}"\n')
+    # You end it yourself, so a pause in the middle never cuts a sentence off.
+    stop = asyncio.create_task(asyncio.to_thread(input, "   RECORDING. Pause as long as you like. Press Enter when finished.\n"))
+    chunks = []
     async for chunk in microphone():
         chunks.append(chunk)
-        event = ends.feed(chunk)
-        if event == "start":
-            spoke = True
-            print("   recording...", flush=True)
-        if event == "end":
+        if stop.done():
             break
-        if not spoke and len(chunks) > 500:
-            print("   heard nothing for 10 seconds; is the right microphone selected?")
-            return
+    del chunks[-10:]  # the sound of the Enter key
+    ends = Endpointer()
+    if not any([ends.feed(c) == "start" for c in chunks]):
+        print("   heard no speech, nothing saved. Is the right microphone selected?")
+        return
     path = ROOT / "runs" / "clips" / f"{number}.wav"
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as w:

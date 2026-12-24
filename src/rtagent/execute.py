@@ -115,7 +115,8 @@ class Executor:
         complete = await self._perform(c)
         s.last_action_ts = time.perf_counter()
         if not self._obsolete(c):
-            s.history.append(f"{c.action} {c.label or c.text or c.key}".strip())
+            s.history.append(f"typed {c.text!r} into {c.label or 'a field'}" if c.action == "type"
+                             else f"{c.action} {c.label or c.key}".strip())
         return ("relocated" if moved else "ok") if complete else "interrupted"
 
     async def _perform(self, c: Command) -> bool:

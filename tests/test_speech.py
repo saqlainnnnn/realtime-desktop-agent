@@ -55,19 +55,41 @@ def talk(messages, sends):
     return got
 
 
-def test_segments_join_into_one_utterance_and_then_reset():
-    part = {"is_final": False}
-    got = talk([{"transcript": "set the", **part}, {"transcript": "set the", **part},
-                {"transcript": "Set the name ", "is_final": True}, {"transcript": "to Asha", **part},
-                {"transcript": "to Asha Rao.", "is_final": True, "from_finalize": True}], 1)
-    assert got == [("set the", False), ("Set the name", False), ("Set the name to Asha", False),
-                   ("Set the name to Asha Rao.", True)]
-
-
-def test_noise_that_produced_no_words_is_not_an_instruction():
-    assert talk([{"transcript": "", "is_final": True, "from_finalize": True}], 1) == []
+def test_messages_become_segments_and_finalize_sends_silence_first():
+    got = talk([{"transcript": "set the", "is_final": False}, {"transcript": " Set the name", "is_final": True},
+                {"transcript": "", "is_final": True, "from_finalize": True}], 1)
+    assert got == [("set the", "partial"), ("Set the name", "final"), ("", "finalized")]
 
 
 def test_service_errors_are_not_swallowed():
     with pytest.raises(RuntimeError, match="no credit"):
         talk([{"type": "error", "message": "no credit"}], 1)
+
+
+@pytest.mark.parametrize("spoken", [True, False])
+def test_recorder_stops_on_enter_not_on_a_pause(spoken, monkeypatch, tmp_path):
+    import threading
+
+    from rtagent import record
+    level, enter, presses = 3000 if spoken else 0, threading.Event(), []
+    audio = sound(200, 5) + sound(400, level) + sound(4000, 5) + sound(400, level) + sound(400, 5)
+
+    async def mic():
+        for i, chunk in enumerate(audio * 2):
+            if i == len(audio):
+                enter.set()
+                await asyncio.sleep(0.1)
+            yield chunk
+
+    def press(_):
+        presses.append(1)
+        if len(presses) == 2:
+            enter.wait(5)
+    monkeypatch.setattr(record, "microphone", mic)
+    monkeypatch.setattr(record, "ROOT", tmp_path)
+    monkeypatch.setattr("builtins.input", press)
+    asyncio.run(record.record(5))
+    path = tmp_path / "runs" / "clips" / "5.wav"
+    assert path.exists() == spoken
+    if spoken:  # both halves, across a four-second pause
+        assert abs(path.stat().st_size - (len(audio) - 9) * CHUNK_BYTES) < 3 * CHUNK_BYTES

@@ -68,14 +68,16 @@ class AgentState:
         self._frame_used = True
         return self.frame
 
-    def set_instruction(self, text: str, final: bool) -> None:
+    def set_instruction(self, text: str, final: bool, continues: bool = False) -> None:
         """Apply a transcript. Only changed words bump the version, so finalising
-        an unchanged partial keeps the work already started on it."""
+        an unchanged partial keeps the work already started on it. With continues,
+        the user is adding to their last request, so what was done still counts."""
         text = " ".join(text.split())
-        if _words(text) != _words(self.instruction) or (self.intent_final and final):
+        if words(text) != words(self.instruction) or (self.intent_final and final):
             self.intent_version += 1
             self._flush("intent changed")
-            self.history.clear()
+            if not continues:
+                self.history.clear()
             self.lost_targets = 0
             self.reinfer = False
             self.intent_final = final
@@ -83,6 +85,15 @@ class AgentState:
             self.intent_final = self.intent_final or final
         self.instruction = text
         self.log("intent", version=self.intent_version, text=text, final=final)
+        self.signal.notify()
+
+    def cancel(self, reason: str) -> None:
+        """Forget the current instruction, without asking the model."""
+        self.intent_version += 1
+        self._flush(reason)
+        self.history.clear()
+        self.instruction, self.intent_final, self.reinfer = "", False, False
+        self.log("cancelled", reason=reason)
         self.signal.notify()
 
     def invalidate_call(self, call_id: int, reason: str) -> None:
@@ -110,6 +121,6 @@ class AgentState:
             self.queue.clear()
 
 
-def _words(text: str) -> list[str]:
+def words(text: str) -> list[str]:
     # Speech engines often add punctuation and capitals only when finalising.
     return [w for w in (t.strip(".,!?;:").casefold() for t in text.split()) if w]

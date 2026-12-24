@@ -22,6 +22,7 @@ class InferConfig:
     calls_per_min: int = 10
     partial_debounce_s: float = 0.15  # each partial would otherwise cost a call
     settle_s: float = 0.1  # let the UI react to our last action first
+    early_calls: bool = True  # call on partial speech; costs quota on every pause
     max_retries: int = 3
     retry_base_s: float = 1.0
 
@@ -62,6 +63,8 @@ class InferLoop:
     def _should_infer(self) -> bool:
         s = self.state
         if s.frame is None or not s.instruction or s.finished_version == s.intent_version:
+            return False
+        if not s.intent_final and not self.cfg.early_calls:
             return False
         if s.intent_version != self._seen_version:
             return True

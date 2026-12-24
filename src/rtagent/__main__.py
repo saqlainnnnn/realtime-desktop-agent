@@ -1,7 +1,8 @@
-"""Type instructions; the agent acts on your screen.
+"""Type or speak instructions; the agent acts on your screen.
 
     ./win -m rtagent groq            # dry run: shows what it would do
     ./win -m rtagent groq --live     # really uses your mouse and keyboard
+    ./win -m rtagent groq --voice    # listens to your microphone
 """
 import argparse
 import asyncio
@@ -10,8 +11,10 @@ import sys
 from .agent import KILL_KEY, ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
 from .infer import InferConfig
+from .listen import listen
+from .speech import microphone
 
-SHOWN = {"intent", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "gave_up", "killed"}
+SHOWN = {"intent", "cancelled", "incomplete", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "gave_up", "killed"}
 
 
 def show(e: dict) -> None:
@@ -23,14 +26,29 @@ async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("provider", choices=["groq", "gemini"])
     p.add_argument("--live", action="store_true", help="really use the mouse and keyboard")
+    p.add_argument("--voice", action="store_true", help="use the microphone; audio goes to Smallest")
     p.add_argument("--calls-per-min", type=int, default=2, help="Groq's free limit counts about 2,400 tokens per call, 7,000 a minute")
     a = p.parse_args()
     load_keys(ROOT)
     provider = make_provider(a.provider)
     try:
-        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=a.calls_per_min), show) as state:
+        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=a.calls_per_min, early_calls=not a.voice), show) as state:
             print(f"{'LIVE' if a.live else 'Dry run'}. {KILL_KEY} stops the agent. "
                   "Your screen is sent to the model after each instruction. Empty line quits.")
+            if a.voice:
+                print('Listening. Say "stop" or "never mind" to cancel.')
+                ears = asyncio.create_task(listen(state, microphone()))
+                stopped = asyncio.create_task(state.signal.wait_for(lambda: state.killed))
+                quit_ = asyncio.create_task(asyncio.to_thread(sys.stdin.readline))
+                await asyncio.wait({ears, stopped, quit_}, return_when=asyncio.FIRST_COMPLETED)
+                if ears.done() and ears.exception():
+                    print("  stopped listening:", ears.exception())
+                state.kill()
+                ears.cancel()
+                stopped.cancel()
+                await asyncio.gather(ears, stopped, return_exceptions=True)
+                if not quit_.done():
+                    print("Press Enter to exit.")
             while not state.killed:
                 line = await asyncio.to_thread(sys.stdin.readline)
                 if not line.strip():
