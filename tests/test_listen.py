@@ -83,6 +83,27 @@ def test_stop_words(text, stops):
     assert is_stop(text) is stops
 
 
+def test_one_misheard_word_never_acts():  # "Click" once arrived as "Cliff"
+    acted, s = hear("(", ")", ("Cliff", "finalized"), 0.05, "(", ")", ("click the archive button.", "finalized"))
+    assert acted == ["Cliff click the archive button."]
+
+
+def test_a_click_waits_while_the_user_is_speaking_again():
+    async def go(then, clicks):
+        async with agent(lambda r: [click(), DONE], first_token_s=0.03) as (s, w, m):
+            ear = Listener(s, ListenConfig())
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click save", "finalized")
+            await until(lambda: m.requests)
+            ear.speech_started()
+            await asyncio.sleep(0.08)
+            assert w.actions == [] and s.executing  # the model answered; the click is held
+            ear.speech_ended(); ear.segment(then, "finalized")
+            await asyncio.sleep(0.1)
+            assert len(w.actions) == clicks
+    asyncio.run(go("um", 1))  # just a noise, so carry on
+    asyncio.run(go("never mind", 0))
+
+
 def test_stop_cancels_the_model_call_without_a_new_one():
     async def go():
         async with agent(lambda r: [click(), DONE], first_token_s=0.1) as (s, w, m):

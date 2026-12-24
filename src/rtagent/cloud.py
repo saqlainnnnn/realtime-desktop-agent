@@ -6,6 +6,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -31,6 +32,7 @@ Reply only with JSON commands, one per line. No prose, no code fences.
 Rules:
 - To type, use the number of the empty input box, not of its caption. type clicks the box itself.
 - If the target is not visible, something may be covering it. If a popup is open, click the button that closes the popup, then stop without done.
+- If the instruction names nothing you can see and no popup is open, do not click something else. Reply with done.
 - If the instruction corrects itself, follow only the latest wish.
 - Never repeat an action listed as already done.
 - Add "destructive":true only to things that send, delete, buy or cannot be undone.
@@ -56,6 +58,7 @@ def encode_jpeg(image: np.ndarray, width: int, quality: int) -> bytes:
 
 class ProviderError(RuntimeError):
     def __init__(self, status: int, body: str, retry_after: str | None) -> None:
+        body = re.sub(r"org_\w+", "org_...", body)  # logs get published
         super().__init__(f"HTTP {status}: {body[:300]}")
         self.status, self.retry_after = status, retry_after
 

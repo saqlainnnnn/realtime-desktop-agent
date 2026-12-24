@@ -34,14 +34,16 @@ def key_codes(combo: str) -> list[int]:
 
 def make_dpi_aware() -> None:
     """Without this, display scaling makes screenshots and clicks disagree."""
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # harmless if already set
 
 
 class Screen:
     """Primary-monitor capture. All grabs share one thread; dxcam is not thread-safe."""
 
-    def __init__(self) -> None:
+    def __init__(self, hide: tuple[int, int, int, int] | None = None) -> None:
+        """hide: x0, y0, x1, y1 of our own captions, blanked before anyone sees the image."""
         import dxcam
+        self._hide = hide
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="capture")
         self._camera = self._pool.submit(dxcam.create, output_color="BGR").result()
         self._last: Frame | None = None
@@ -52,7 +54,11 @@ class Screen:
             ts = time.perf_counter()
             image = self._camera.grab()
             if image is not None:
-                self._last = Frame(self._last.id + 1 if self._last else 1, ts, image.copy())
+                image = image.copy()
+                if self._hide:
+                    x0, y0, x1, y1 = self._hide
+                    image[y0:y1, x0:x1] = 128
+                self._last = Frame(self._last.id + 1 if self._last else 1, ts, image)
             if self._last:
                 return self._last  # None from dxcam means nothing changed
             if ts > deadline:

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections import deque
 from contextlib import aclosing
 from dataclasses import dataclass
 
@@ -13,13 +12,13 @@ from .provider import InferRequest, ModelProvider, Stage, Usage
 from .state import AgentState
 
 
-NOTHING_DONE = ("You replied done, but nothing has been done yet. Look again: "
-                "is something covering the target?")
+NOTHING_DONE = ("You replied done, but nothing has been done yet. If a popup covers the target, "
+                "close it. If the instruction makes no sense for this screen, reply done again.")
 
 
 @dataclass(frozen=True)
 class InferConfig:
-    calls_per_min: int = 10
+    calls_per_min: float = 10
     partial_debounce_s: float = 0.15  # each partial would otherwise cost a call
     settle_s: float = 0.1  # let the UI react to our last action first
     early_calls: bool = True  # call on partial speech; costs quota on every pause
@@ -28,22 +27,33 @@ class InferConfig:
 
 
 class RateLimiter:
-    """At most `limit` starts in any window. Cancelled calls still count."""
+    """Allows `per_window` calls at once, then refills steadily, the way providers
+    count tokens per minute. Cancelled calls still count."""
 
-    def __init__(self, limit: int, window_s: float = 60.0) -> None:
-        self.limit, self.window_s = limit, window_s
-        self._starts: deque[float] = deque()
+    def __init__(self, per_window: float, window_s: float = 60.0) -> None:
+        self.per_window, self._rate = per_window, per_window / window_s
+        self._level, self._at = per_window, time.perf_counter()
+        self.started = 0
+
+    def delay(self) -> float:
+        """Seconds until the next call may start."""
+        now = time.perf_counter()
+        self._level = min(self.per_window, self._level + (now - self._at) * self._rate)
+        self._at = now
+        return max(0.0, (1 - self._level) / self._rate)
 
     async def acquire(self) -> float:
         began = time.perf_counter()
-        while True:
-            now = time.perf_counter()
-            while self._starts and now - self._starts[0] >= self.window_s:
-                self._starts.popleft()
-            if len(self._starts) < self.limit:
-                self._starts.append(now)
-                return now - began
-            await asyncio.sleep(self._starts[0] + self.window_s - now)
+        while (wait := self.delay()) > 1e-4:
+            await asyncio.sleep(wait)
+        self._level -= 1
+        self.started += 1
+        return time.perf_counter() - began
+
+    def refused(self, retry_after: float) -> None:
+        """The provider's own count wins over our estimate: next call in `retry_after`."""
+        self.delay()
+        self._level = 1 - retry_after * self._rate
 
 
 class InferLoop:
@@ -64,7 +74,7 @@ class InferLoop:
         s = self.state
         if s.frame is None or not s.instruction or s.finished_version == s.intent_version:
             return False
-        if not s.intent_final and not self.cfg.early_calls:
+        if not self.cfg.early_calls and (s.speaking or not s.intent_final):
             return False
         if s.intent_version != self._seen_version:
             return True
@@ -114,8 +124,10 @@ class InferLoop:
         # check again rather than spend quota on a superseded instruction.
         if s.killed or s.intent_version != version:
             return
+        if (delay := self.limiter.delay()) > 0:
+            s.log("waiting_for_quota", seconds=round(delay, 1))
         waited = await self.limiter.acquire()
-        if s.killed or s.intent_version != version:
+        if s.intent_version != version or not s.check_screen():
             return
 
         # Snapshot only now, so the waits above never age the frame.
@@ -154,7 +166,12 @@ class InferLoop:
             self._failures += 1
             s.log("call_error", call_id=call_id, error=repr(e), attempt=self._failures)
             if self._failures <= cfg.max_retries:
-                await asyncio.sleep(cfg.retry_base_s * 2 ** (self._failures - 1))
+                wait = float(getattr(e, "retry_after", None) or 0)
+                if wait:
+                    # Kept in the limiter too, so repeating the instruction waits no longer.
+                    self.limiter.refused(wait)
+                    s.log("waiting_for_quota", seconds=round(wait, 1))
+                await asyncio.sleep(max(wait, cfg.retry_base_s * 2 ** (self._failures - 1)))
                 s.reinfer = True
 
     def _emit(self, line: str, request: InferRequest, version: int) -> None:
@@ -175,6 +192,12 @@ class InferLoop:
             # Ask once more; a second time we believe it.
             self._doubted_version, self._note, s.reinfer = version, NOTHING_DONE, True
             s.log("done_doubted", call_id=request.call_id)
+            return
+        if (not self._emitted and command.action != "done"
+                and s.last_done == (version, command.action, command.label, command.text)):
+            # A new look at the screen, and it only wants to repeat what it just did.
+            s.log("repeat_ignored", call_id=request.call_id, action=command.action, label=command.label)
+            s.finish(version)
             return
         self._emitted += 1
         s.log("command", call_id=request.call_id, action=command.action)

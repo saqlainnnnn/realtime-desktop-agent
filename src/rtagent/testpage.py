@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import subprocess
 import tempfile
 from contextlib import asynccontextmanager
@@ -17,9 +18,48 @@ async def until(pred, timeout: float = 10) -> None:
             await asyncio.sleep(0.01)
 
 
+def find_window(title: str) -> int:
+    """The top-level window whose title starts with this, or 0."""
+    user32, found = ctypes.windll.user32, []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def look(hwnd, _):
+        text = ctypes.create_unicode_buffer(200)
+        user32.GetWindowTextW(ctypes.c_void_p(hwnd), text, 200)
+        if text.value.startswith(title) and user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+            found.append(hwnd)
+        return True
+    user32.EnumWindows(look, None)
+    return found[0] if found else 0
+
+
+def bring_to_front(hwnd: int) -> None:
+    # Always-on-top works even when Windows refuses to hand over the focus, which
+    # is what happens when the command is typed in another window.
+    ctypes.windll.user32.SetWindowPos(
+        ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+
+
+def fills_screen(hwnd: int) -> bool:
+    """Is this window what you actually see, across the whole primary monitor?"""
+    user32 = ctypes.windll.user32
+    user32.WindowFromPoint.argtypes, user32.WindowFromPoint.restype = [ctypes.c_int64], ctypes.c_void_p
+    user32.GetAncestor.argtypes, user32.GetAncestor.restype = [ctypes.c_void_p, ctypes.c_uint], ctypes.c_void_p
+    w, h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    for fx in (0.02, 0.25, 0.5, 0.75, 0.98):
+        for fy in (0.02, 0.25, 0.5, 0.75, 0.98):
+            x, y = int(w * fx), int(h * fy)
+            if user32.GetAncestor(user32.WindowFromPoint(x | y << 32), 2) != hwnd:
+                return False
+    return True
+
+
 @asynccontextmanager
 async def kiosk(task: str, run: str, seed: int):
-    """Yields the page server and the page's own report of where its buttons are."""
+    """Yields the page server, the page's own report of where its buttons are, and a
+    check that the page is still what the screen shows. Raises if it never is."""
+    from .win import make_dpi_aware
+    make_dpi_aware()
     server = PageServer()
     try:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
@@ -28,7 +68,17 @@ async def kiosk(task: str, run: str, seed: int):
                  f"--user-data-dir={profile}", server.page(task, run, seed)])
             try:
                 await until(lambda: server.of(run, "ready"), 20)
-                yield server, server.of(run, "ready")[-1]
+                title = "rtagent " + server.url.removeprefix("http://")
+                await until(lambda: find_window(title))
+                hwnd = find_window(title)
+                bring_to_front(hwnd)
+                try:
+                    await until(lambda: fills_screen(hwnd), 5)
+                except TimeoutError:
+                    raise SystemExit("The test page is not in front of everything, so nothing was "
+                                     "sent or clicked. Close other always-on-top windows and retry.") from None
+                await asyncio.sleep(0.7)  # let the full-screen animation finish
+                yield server, server.of(run, "ready")[-1], lambda: fills_screen(hwnd)
             finally:
                 chrome.terminate()
                 chrome.wait(5)

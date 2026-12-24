@@ -48,7 +48,7 @@ class Listener:
         self._timer: asyncio.TimerHandle | None = None
 
     def speech_started(self) -> None:
-        self._speaking = True
+        self._speaking = self.state.speaking = True
         self._stop_timer()
         unfinished = self._closed and self._text() != self._acted_on
         window = self.cfg.join_unfinished_s if unfinished else self.cfg.join_s
@@ -66,6 +66,12 @@ class Listener:
         self.state.log("speech_end", stopped_at=self._ended_at - self.cfg.silence_ms / 1000)
 
     def segment(self, text: str, kind: str) -> None:
+        self._segment(text, kind)
+        if self.state.speaking and not self._speaking and not self._awaiting:
+            self.state.speaking = False
+            self.state.signal.notify()
+
+    def _segment(self, text: str, kind: str) -> None:
         text = clean(text)
         now = " ".join(filter(None, (self._closed, text)))
         if kind != "partial":
@@ -82,7 +88,8 @@ class Listener:
         if not words(full) or words(full) == words(self._acted_on):
             return  # only a cough or an "um": keep going with the current work
         settled = kind != "partial" and not self._speaking and not self._awaiting
-        if settled and words(full)[-1] not in UNFINISHED:
+        # One word is a fragment or a mishearing: "Click" once arrived as "Cliff".
+        if settled and len(words(full)) > 1 and words(full)[-1] not in UNFINISHED:
             self._stop_timer()
             self._acted_on = full
             self.state.set_instruction(full, True, bool(self._before))

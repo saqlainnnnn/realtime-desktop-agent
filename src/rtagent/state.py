@@ -38,6 +38,7 @@ class AgentState:
         self.instruction = ""
         self.intent_version = 0
         self.intent_final = False
+        self.speaking = False  # hold clicks: the words may be about to change
         # infer -> execute
         self.queue: deque[Command] = deque()
         self.executing = False
@@ -45,7 +46,10 @@ class AgentState:
         self.reinfer = False
         self.finished_version = 0  # the intent version that needs no more work
         self.lost_targets = 0  # in a row, for the current instruction
+        self.last_done: tuple | None = None  # (intent version, action, label, text)
         self.last_action_ts = float("-inf")
+        # Set by the test pages: is the screen showing only what it should?
+        self.screen_ok: Callable[[], bool] = lambda: True
         self.history: list[str] = []
         self.killed = False
 
@@ -79,6 +83,7 @@ class AgentState:
             if not continues:
                 self.history.clear()
             self.lost_targets = 0
+            self.last_done = None
             self.reinfer = False
             self.intent_final = final
         else:
@@ -108,11 +113,19 @@ class AgentState:
         self._flush("finished")
         self.signal.notify()
 
+    def check_screen(self) -> bool:
+        """Before sending or clicking anything. Stops the agent if the page is covered."""
+        if not self.killed and not self.screen_ok():
+            self.log("wrong_screen", reason="the test page is not in front")
+            self.kill()
+        return not self.killed
+
     def kill(self) -> None:
         """Latches. From another thread: loop.call_soon_threadsafe(state.kill)."""
+        if not self.killed:
+            self.log("killed")
         self.killed = True
         self._flush("killed")
-        self.log("killed")
         self.signal.notify()
 
     def _flush(self, reason: str) -> None:

@@ -12,6 +12,7 @@ from .agent import KILL_KEY, ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
 from .infer import InferConfig
 from .listen import listen
+from .overlay import Captions
 from .speech import microphone
 
 SHOWN = {"intent", "cancelled", "incomplete", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "gave_up", "killed"}
@@ -22,17 +23,27 @@ def show(e: dict) -> None:
         print("  ", e["event"], {k: v for k, v in e.items() if k not in {"t", "event"}}, flush=True)
 
 
+def captioned(captions):
+    def on_event(e: dict) -> None:
+        show(e)
+        captions.event(e)
+    return on_event
+
+
 async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("provider", choices=["groq", "gemini"])
     p.add_argument("--live", action="store_true", help="really use the mouse and keyboard")
     p.add_argument("--voice", action="store_true", help="use the microphone; audio goes to Smallest")
-    p.add_argument("--calls-per-min", type=int, default=2, help="Groq's free limit counts about 2,400 tokens per call, 7,000 a minute")
+    p.add_argument("--captions", action="store_true", help="show what it hears on the screen")
+    p.add_argument("--calls-per-min", type=float, default=2.8, help="Groq's free limit counts about 2,400 tokens per call, 7,000 a minute")
     a = p.parse_args()
     load_keys(ROOT)
     provider = make_provider(a.provider)
+    captions = Captions() if a.captions else None
     try:
-        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=a.calls_per_min, early_calls=not a.voice), show) as state:
+        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=a.calls_per_min, early_calls=not a.voice),
+                                 captioned(captions) if captions else show, captions and captions.rect) as state:
             print(f"{'LIVE' if a.live else 'Dry run'}. {KILL_KEY} stops the agent. "
                   "Your screen is sent to the model after each instruction. Empty line quits.")
             if a.voice:
@@ -56,6 +67,8 @@ async def main() -> None:
                 state.set_instruction(line, final=True)
         print("log:", save_log(state, "agent"))
     finally:
+        if captions:
+            captions.close()
         await provider.aclose()
 
 

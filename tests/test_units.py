@@ -129,4 +129,14 @@ def test_rate_limiter_blocks_until_the_window_frees():
         for _ in range(3):
             await r.acquire()
         return time.perf_counter() - t
-    assert asyncio.run(go()) >= 0.095
+    assert 0.045 <= asyncio.run(go()) < 0.09  # refills steadily, not all at once
+
+
+def test_a_refusal_sets_the_wait_the_provider_asked_for():
+    async def go():
+        r = RateLimiter(2.8)
+        for _ in range(2):
+            await r.acquire()
+        r.refused(5.8)
+        return r.delay()
+    assert 5.7 < asyncio.run(go()) <= 5.8

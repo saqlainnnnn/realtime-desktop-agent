@@ -289,7 +289,7 @@ def test_rapid_partials_are_debounced_into_one_call():
             s.set_instruction("click the save button", True)
             await until(lambda: "done" in outcomes(s))
             assert [r.instruction for r in m.requests] == ["click the save button"]
-            assert len(limiter._starts) == 1  # superseded words used no quota
+            assert limiter.started == 1  # superseded words used no quota
     run(go())
 
 
@@ -339,6 +339,41 @@ def test_numbered_model_sees_marks_and_clicks_the_real_pixels():
             r = m.requests[0]
             assert (r.image != r.frame.image).any()  # marks drawn on a copy only
             assert (r.frame.image == screen((300, 300, "Save"))).all()
+    run(go())
+
+
+def test_nothing_is_sent_or_clicked_when_the_wrong_window_is_in_front():
+    async def go(covered_from_start):
+        async with agent(lambda r: [click(), DONE], first_token_s=0.03) as (s, w, m):
+            s.screen_ok = lambda: not covered_from_start and not m.requests
+            s.set_instruction("click save", True)
+            await until(lambda: s.killed)
+            await asyncio.sleep(0.05)
+            assert w.actions == [] and len(m.requests) == (0 if covered_from_start else 1)
+            assert any(e["event"] == "wrong_screen" for e in s.events)
+    run(go(True))
+    run(go(False))
+
+
+def test_does_not_click_the_same_button_again_when_done_is_missing():
+    async def go():
+        async with agent(lambda r: [click()]) as (s, w, m):
+            s.set_instruction("click save", True)
+            await until(lambda: w.actions)
+            s.put_frame(w.frame())  # the click changed the screen
+            await until(lambda: s.finished_version == s.intent_version)
+            assert len(w.actions) == 1 and len(m.requests) == 2
+            s.set_instruction("click save", True)  # asking again still works
+            await until(lambda: len(w.actions) == 2)
+    run(go())
+
+
+def test_the_same_click_twice_in_one_reply_is_allowed():
+    async def go():
+        async with agent(lambda r: [click(), click(), DONE]) as (s, w, m):
+            s.set_instruction("click save twice", True)
+            await until(lambda: "done" in outcomes(s))
+            assert len(w.actions) == 2
     run(go())
 
 

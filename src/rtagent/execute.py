@@ -70,11 +70,14 @@ class Executor:
         s = self.state
         if why := self._obsolete(c):
             return why
-        if not c.reversible and not s.intent_final:
-            await s.signal.wait_for(lambda: bool(self._obsolete(c)) or s.intent_final)
+        if not c.reversible and (s.speaking or not s.intent_final):
+            await s.signal.wait_for(
+                lambda: bool(self._obsolete(c)) or (s.intent_final and not s.speaking))
             if why := self._obsolete(c):
                 return why
         if c.action == "done":
+            if not s.history and s.last_done is None:
+                s.log("done_nothing")
             s.finish(c.intent_version)
             return "done"
         if c.destructive and not self.dry_run:
@@ -107,15 +110,19 @@ class Executor:
             moved = check.status == "moved"
             c = replace(c, x=check.x, y=check.y)
 
+        if not s.check_screen():
+            return "killed"
         # No await between the last _obsolete() check and the input below.
         if self.dry_run:
             s.log("dry_run", action=c.action, x=c.x, y=c.y, text=c.text, key=c.key)
             return "dry_run"
         s.lost_targets = 0
-        s.log("act", action=c.action, x=c.x, y=c.y, moved=moved)
+        s.log("act", action=c.action, label=c.label or c.key, x=c.x, y=c.y, moved=moved)
         complete = await self._perform(c)
         s.last_action_ts = time.perf_counter()
         if not self._obsolete(c):
+            if not c.reversible:
+                s.last_done = (c.intent_version, c.action, c.label, c.text)
             s.history.append(f"typed {c.text!r} into {c.label or 'a field'}" if c.action == "type"
                              else f"{c.action} {c.label or c.key}".strip())
         return ("relocated" if moved else "ok") if complete else "interrupted"

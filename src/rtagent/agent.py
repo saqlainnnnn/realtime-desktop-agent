@@ -39,7 +39,7 @@ class Approval:
 
 @asynccontextmanager
 async def desktop_agent(provider: ModelProvider, live: bool = False,
-                        cfg: InferConfig = InferConfig(), on_event=None):
+                        cfg: InferConfig = InferConfig(), on_event=None, hide=None):
     """Run the agent; set instructions on the yielded state. Dry-run unless live."""
     from .win import Hotkeys, Screen, WindowsInput, make_dpi_aware
     make_dpi_aware()
@@ -54,7 +54,7 @@ async def desktop_agent(provider: ModelProvider, live: bool = False,
         began = time.perf_counter()
         await provider.warm()
         state.log("warmed", seconds=time.perf_counter() - began)
-        screen = Screen()
+        screen = Screen(hide)
         executor = Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live)
         for part in (Observer(state, screen.capture), InferLoop(state, provider, cfg), executor):
             task = asyncio.create_task(part.run())
