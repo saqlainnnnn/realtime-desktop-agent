@@ -15,29 +15,30 @@ Every benchmark so far, newest first, including the failures. The [README](READM
 
 Real model, code version `42c796f70ae5`, frozen from here on. The plan is 5 rounds of all five tasks, plus one run of the one-action baseline on the form, spread over several sittings because of the free tier's daily limit. If the code has to change, this starts again and these runs move to the development section.
 
-**After round 1 of 5:** the agent passed 5 of 5 tasks, the baseline 3 of 5.
+**After round 3 of 5:** the agent succeeded in 14 of 15 runs, the baseline in 9 of 15. Times are medians, with the range in brackets. "First correct action" also includes runs that failed for another reason.
 
 | Task | Design | Succeeded | Wrong clicks | First correct action | Whole task | Free-tier wait taken out |
 |---|---|---|---|---|---|---|
-| Static | Baseline | 1/1 | 0 | 946 ms | 946 ms | none |
-| Static | Agent | 1/1 | 0 | 803 ms | 803 ms | none |
-| Form | Baseline | 1/1 | 0 | 855 ms | 866 ms | none |
-| Form | Agent | 1/1 | 0 | 1,275 ms | 1,337 ms | none |
-| Moving | Baseline | 1/1 | 0 | 1,150 ms | 1,150 ms | none |
-| Moving | Agent | 1/1 | 0 | 824 ms | 824 ms | none |
-| Popup | Baseline | 0/1 | 1 |  |  | none |
-| Popup | Agent | 1/1 | 0 | 2,141 ms | 2,846 ms | 19.9 s in 1 run(s) |
-| Changed | Baseline | 0/1 | 1 | 884 ms |  | none |
-| Changed | Agent | 1/1 | 0 | 799 ms | 799 ms | none |
+| Static | Baseline | 3/3 | 0 | 946 ms (763 to 1,234) | 946 ms (763 to 1,234) | none |
+| Static | Agent | 3/3 | 0 | 775 ms (685 to 803) | 775 ms (685 to 803) | none |
+| Form | Baseline | 3/3 | 0 | 855 ms (849 to 1,179) | 869 ms (866 to 1,197) | none |
+| Form | Agent | 3/3 | 0 | 887 ms (827 to 1,275) | 966 ms (855 to 1,337) | none |
+| Moving | Baseline | 3/3 | 0 | 1,034 ms (915 to 1,150) | 1,034 ms (915 to 1,150) | none |
+| Moving | Agent | 3/3 | 0 | 842 ms (824 to 1,143) | 842 ms (824 to 1,143) | none |
+| Popup | Baseline | 0/3 | 3 |  |  | none |
+| Popup | Agent | 3/3 | 0 | 1,167 ms (1,073 to 2,141) | 1,650 ms (1,583 to 2,846) | 20.9 s in 3 run(s) |
+| Changed | Baseline | 0/3 | 3 | 871 ms (793 to 884) |  | none |
+| Changed | Agent | 2/3 | 1 | 794 ms (772 to 799) | 796 ms (794 to 799) | none |
 
 **About the waits:** the free tier allows about 2 calls a minute and the popup takes the agent 3, so it always has to wait before the last one. That wait is taken out of the time and shown in its own column. The run really took 22.8 s. This rule was set after this first run and before any other, and applies to every task and design. Runs with a refused call count for success but are not timed.
 
-**What moved the times in round 1**
+**The agent's one failure (changed, round 3).** The speaker says "Click Blue", pauses for about 0.7 s, then says "no wait, click Green". The agent heard "Click Blue", asked the model and clicked Blue 7 ms before it noticed the speaker had started again. In rounds 1 and 2 the model's answer was a little slower, so the new words came first and Blue was never clicked. In other words, a pause longer than the agent's reaction time, roughly 0.7 s, is taken as the end of the instruction. It then still clicked Green, but the wrong click counts as a failure. We did not change anything: waiting longer would slow down every command.
 
-- How long Groq took to start answering: 196 to 918 ms from call to call. It made the agent slower on the form (701 ms against 196) and the baseline slower on the moving button (526 ms against 217). One round cannot say which design is faster.
-- Popup: a second call was necessary, because the popup covered the first target.
-- Changed: the baseline's 884 ms is its click on Green, after it had already clicked Blue.
-- Moving: after its correct click, the agent looked again because the screen had changed. That cost one extra call and did nothing else.
+**What moves the times**
+
+- How long Groq takes to start answering: 176 to 918 ms from call to call, for both designs. That is larger than the difference between them, so small gaps in the table mean little.
+- Popup: the agent always needs a second look, because the popup covers the first target.
+- Changed: the baseline's time is its click on Green, after it had already clicked Blue.
 
 Raw logs: [bench-groq-1224-142912](benchmarks/raw/bench-groq-1224-142912)
 

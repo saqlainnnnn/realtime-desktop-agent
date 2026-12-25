@@ -1,0 +1,13 @@
+{"event": "result", "task": "moving", "mode": "baseline", "run": 2, "seed": 1002, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Start"], "wrong_clicks": 0, "form": {}, "first_ms": 1034, "task_ms": 1034, "calls": 1, "refused": 0, "cut_short": 0, "tokens_in": 1176, "tokens_out": 20, "quota_wait_ms": 0, "stages": {"hear": 384, "capture": 5, "marks": 15, "encode": 5, "headers": 415, "first token": 140, "reply to action": 64}}
+{"t": 1444.168963, "event": "warmed", "seconds": 0.27400900000020556}
+{"t": 1446.5634655, "event": "intent", "version": 1, "text": "Click Start", "final": true}
+{"t": 1446.5691323, "event": "stage", "call_id": 1, "name": "capture", "seconds": 0.00541150000003654}
+{"t": 1446.5845575, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.015417200000001685}
+{"t": 1446.5845639, "event": "call_start", "call_id": 1, "frame_id": 2, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 4.200000148557592e-06}
+{"t": 1446.5893385, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.004748699999936434}
+{"t": 1447.0043155, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.41497899999990295}
+{"t": 1447.1445381, "event": "first_token", "call_id": 1}
+{"t": 1447.2079598, "event": "usage", "call_id": 1, "input_tokens": 1176, "output_tokens": 20, "cached_tokens": 0}
+{"t": 1447.2079733, "event": "call_end", "call_id": 1}
+{"t": 1447.20858, "event": "act", "action": "click", "label": "Start", "x": 1004, "y": 424, "moved": false}
+{"t": 1448.0351281, "event": "page_saw", "voice_ended": 1446.1795283, "clicks": [{"type": "click", "task": "moving", "run": "baseline2", "page_ms": 1798171271545, "target": "Start", "x": 803, "y": 339, "form": {}, "t": 1447.2139867}], "inputs": [], "popups": []}

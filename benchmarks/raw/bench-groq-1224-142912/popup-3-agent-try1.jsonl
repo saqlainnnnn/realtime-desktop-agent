@@ -1,0 +1,39 @@
+{"event": "result", "task": "popup", "mode": "agent", "run": 3, "seed": 1003, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Close", "Continue"], "wrong_clicks": 0, "form": {}, "first_ms": 1073, "task_ms": 22583, "calls": 3, "refused": 0, "cut_short": 1, "tokens_in": 2391, "tokens_out": 34, "quota_wait_ms": 21000, "stages": {"hear": 360, "marks": 14, "encode": 5, "headers": 177, "first token": 82, "reply to action": 30}}
+{"t": 1901.5365316, "event": "warmed", "seconds": 0.2725575000001754}
+{"t": 1901.7946873, "event": "listening"}
+{"t": 1902.9350675, "event": "speech_start", "joins": false}
+{"t": 1904.0691254, "event": "speech_end", "stopped_at": 1903.7691237000001}
+{"t": 1904.1344618, "event": "intent", "version": 1, "text": "Click continue.", "final": true}
+{"t": 1904.1461905, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.011408899999878486}
+{"t": 1904.1462025, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 1.6999999843392288e-06}
+{"t": 1904.1498779, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.0036571999999068794}
+{"t": 1904.3502088, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.20032910000008997}
+{"t": 1904.4819877, "event": "first_token", "call_id": 1}
+{"t": 1904.5163113, "event": "command", "call_id": 1, "action": "click"}
+{"t": 1904.52633, "event": "target_lost", "call_id": 1, "reason": "not found nearby"}
+{"t": 1904.526775, "event": "outcome", "outcome": "stale_target", "action": "click", "label": "Continue", "call_id": 1, "frame_id": 1, "version": 1}
+{"t": 1904.5318814, "event": "call_cancelled", "call_id": 1}
+{"t": 1904.5465712, "event": "stage", "call_id": 2, "name": "marks", "seconds": 0.013947300000154428}
+{"t": 1904.5465845, "event": "call_start", "call_id": 2, "frame_id": 3, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 1.3999999737279722e-06}
+{"t": 1904.5513251, "event": "stage", "call_id": 2, "name": "encode", "seconds": 0.004708499999878768}
+{"t": 1904.7287822, "event": "stage", "call_id": 2, "name": "headers", "seconds": 0.17746099999999387}
+{"t": 1904.8111844, "event": "first_token", "call_id": 2}
+{"t": 1904.8395338, "event": "usage", "call_id": 2, "input_tokens": 1214, "output_tokens": 14, "cached_tokens": 0}
+{"t": 1904.8395708, "event": "command", "call_id": 2, "action": "click"}
+{"t": 1904.8395785, "event": "call_end", "call_id": 2}
+{"t": 1904.8412491, "event": "act", "action": "click", "label": "Close", "x": 902, "y": 532, "moved": false}
+{"t": 1904.8454638, "event": "outcome", "outcome": "ok", "action": "click", "label": "Close", "call_id": 2, "frame_id": 3, "version": 1}
+{"t": 1904.9539654, "event": "waiting_for_quota", "seconds": 21.0}
+{"t": 1925.9690386, "event": "stage", "call_id": 3, "name": "marks", "seconds": 0.015240199999880133}
+{"t": 1925.9690528, "event": "call_start", "call_id": 3, "frame_id": 4, "version": 1, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 20.99960460000011}
+{"t": 1925.9732349, "event": "stage", "call_id": 3, "name": "encode", "seconds": 0.004161899999871821}
+{"t": 1926.2323397, "event": "stage", "call_id": 3, "name": "headers", "seconds": 0.25910640000006424}
+{"t": 1926.318777, "event": "first_token", "call_id": 3}
+{"t": 1926.3471019, "event": "command", "call_id": 3, "action": "click"}
+{"t": 1926.3487471, "event": "act", "action": "click", "label": "Continue", "x": 676, "y": 394, "moved": false}
+{"t": 1926.3532915, "event": "outcome", "outcome": "ok", "action": "click", "label": "Continue", "call_id": 3, "frame_id": 4, "version": 1}
+{"t": 1926.3665409, "event": "usage", "call_id": 3, "input_tokens": 1177, "output_tokens": 20, "cached_tokens": 0}
+{"t": 1926.3665824, "event": "command", "call_id": 3, "action": "done"}
+{"t": 1926.3665947, "event": "call_end", "call_id": 3}
+{"t": 1926.3671509, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 3, "frame_id": 4, "version": 1}
+{"t": 1926.7151543, "event": "page_saw", "voice_ended": 1903.7746922000001, "clicks": [{"type": "click", "task": "popup", "run": "agent3", "page_ms": 1798171729180, "target": "Close", "x": 721, "y": 425, "form": {}, "t": 1904.8481722}, {"type": "click", "task": "popup", "run": "agent3", "page_ms": 1798171750688, "target": "Continue", "x": 540, "y": 315, "form": {}, "t": 1926.357672}], "inputs": [], "popups": [{"type": "popup_shown", "task": "popup", "run": "agent3", "page_ms": 1798171728601, "t": 1904.2696134}]}

@@ -1,50 +1,50 @@
-popup / baseline: 0/1 succeeded, 1 wrong clicks
+popup / baseline: 0/3 succeeded, 3 wrong clicks
   first correct action: no valid times
   whole task: no valid times
-  1 calls, 1177 tokens in, 20 out, $0.0010 at list price
-  1 run(s) not timed: no correct action, or held up by the free limit
-popup / agent: 1/1 succeeded, 0 wrong clicks
+  3 calls, 3531 tokens in, 60 out, $0.0031 at list price
+  3 run(s) not timed: no correct action, or held up by the free limit
+popup / agent: 3/3 succeeded, 0 wrong clicks
   first correct action: no valid times
   whole task: no valid times
-  3 calls, 2391 tokens in, 34 out, $0.0031 at list price (1 cancelled call(s) estimated)
-  1 run(s) not timed: no correct action, or held up by the free limit
-static / baseline: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 946 ms, range 946 to 946, all [946]
-  whole task: median 946 ms, range 946 to 946, all [946]
-  median ms: hear 361, capture 5, marks 35, encode 4, headers 264, first token 124, reply to action 142
-  1 calls, 1178 tokens in, 20 out, $0.0010 at list price
-static / agent: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 803 ms, range 803 to 803, all [803]
-  whole task: median 803 ms, range 803 to 803, all [803]
-  median ms: hear 355, marks 30, encode 6, headers 211, first token 124, reply to action 69
-  1 calls, 1178 tokens in, 20 out, $0.0010 at list price
-form / baseline: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 855 ms, range 855 to 855, all [855]
-  whole task: median 866 ms, range 866 to 866, all [866]
-  median ms: hear 392, capture 5, marks 12, encode 3, headers 196, first token 89, reply to action 117
-  1 calls, 1190 tokens in, 58 out, $0.0012 at list price
-form / agent: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 1275 ms, range 1275 to 1275, all [1275]
-  whole task: median 1337 ms, range 1337 to 1337, all [1337]
-  median ms: hear 400, marks 23, encode 5, headers 701, first token 73, reply to action 40
-  1 calls, 1190 tokens in, 58 out, $0.0012 at list price
-moving / baseline: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 1150 ms, range 1150 to 1150, all [1150]
-  whole task: median 1150 ms, range 1150 to 1150, all [1150]
-  median ms: hear 376, capture 4, marks 12, encode 4, headers 526, first token 144, reply to action 77
-  1 calls, 1176 tokens in, 14 out, $0.0010 at list price
-moving / agent: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 824 ms, range 824 to 824, all [824]
-  whole task: median 824 ms, range 824 to 824, all [824]
-  median ms: hear 369, marks 20, encode 5, headers 217, first token 133, reply to action 69
-  2 calls, 2352 tokens in, 28 out, $0.0020 at list price
-changed / baseline: 0/1 succeeded, 1 wrong clicks
-  first correct action: median 884 ms, range 884 to 884, all [884]
+  9 calls, 7173 tokens in, 102 out, $0.0093 at list price (3 cancelled call(s) estimated)
+  3 run(s) not timed: no correct action, or held up by the free limit
+static / baseline: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 946 ms, range 763 to 1234, all [946, 1234, 763]
+  whole task: median 946 ms, range 763 to 1234, all [946, 1234, 763]
+  median ms: hear 361, capture 6, marks 13, encode 4, headers 264, first token 122, reply to action 54
+  3 calls, 3534 tokens in, 60 out, $0.0031 at list price
+static / agent: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 775 ms, range 685 to 803, all [803, 685, 775]
+  whole task: median 775 ms, range 685 to 803, all [803, 685, 775]
+  median ms: hear 355, marks 22, encode 4, headers 206, first token 124, reply to action 50
+  3 calls, 3534 tokens in, 60 out, $0.0031 at list price
+form / baseline: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 855 ms, range 849 to 1179, all [855, 849, 1179]
+  whole task: median 869 ms, range 866 to 1197, all [866, 869, 1197]
+  median ms: hear 393, capture 5, marks 12, encode 3, headers 178, first token 89, reply to action 134
+  3 calls, 3570 tokens in, 174 out, $0.0036 at list price
+form / agent: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 887 ms, range 827 to 1275, all [1275, 887, 827]
+  whole task: median 966 ms, range 855 to 1337, all [1337, 966, 855]
+  median ms: hear 403, marks 13, encode 4, headers 211, first token 124, reply to action 50
+  3 calls, 3570 tokens in, 174 out, $0.0036 at list price
+moving / baseline: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 1034 ms, range 915 to 1150, all [1150, 1034, 915]
+  whole task: median 1034 ms, range 915 to 1150, all [1150, 1034, 915]
+  median ms: hear 384, capture 5, marks 15, encode 5, headers 415, first token 140, reply to action 77
+  3 calls, 3528 tokens in, 54 out, $0.0030 at list price
+moving / agent: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 842 ms, range 824 to 1143, all [824, 842, 1143]
+  whole task: median 842 ms, range 824 to 1143, all [824, 842, 1143]
+  median ms: hear 369, marks 17, encode 5, headers 297, first token 86, reply to action 43
+  4 calls, 4704 tokens in, 68 out, $0.0040 at list price
+changed / baseline: 0/3 succeeded, 3 wrong clicks
+  first correct action: median 871 ms, range 793 to 884, all [884, 793, 871]
   whole task: no valid times
-  median ms: hear 406, capture 5, marks 12, encode 3, headers 220, first token 181, reply to action 48
-  2 calls, 2360 tokens in, 40 out, $0.0020 at list price
-changed / agent: 1/1 succeeded, 0 wrong clicks
-  first correct action: median 799 ms, range 799 to 799, all [799]
-  whole task: median 799 ms, range 799 to 799, all [799]
-  median ms: hear 408, marks 11, encode 3, headers 250, first token 70, reply to action 50
-  2 calls, 2364 tokens in, 40 out, $0.0021 at list price
+  median ms: hear 403, capture 5, marks 12, encode 3, headers 198, first token 134, reply to action 62
+  6 calls, 7080 tokens in, 120 out, $0.0061 at list price
+changed / agent: 2/3 succeeded, 1 wrong clicks
+  first correct action: median 794 ms, range 772 to 799, all [799, 794, 772]
+  whole task: median 796 ms, range 794 to 799, all [799, 794]
+  median ms: hear 393, marks 11, encode 3, headers 198, first token 125, reply to action 50
+  6 calls, 7092 tokens in, 120 out, $0.0062 at list price

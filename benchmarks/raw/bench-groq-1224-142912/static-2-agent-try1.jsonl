@@ -1,0 +1,21 @@
+{"event": "result", "task": "static", "mode": "agent", "run": 2, "seed": 1002, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Archive"], "wrong_clicks": 0, "form": {}, "first_ms": 685, "task_ms": 685, "calls": 1, "refused": 0, "cut_short": 0, "tokens_in": 1178, "tokens_out": 20, "quota_wait_ms": 0, "stages": {"hear": 346, "marks": 16, "encode": 4, "headers": 206, "first token": 82, "reply to action": 26}}
+{"t": 1303.357012, "event": "warmed", "seconds": 0.29517429999987144}
+{"t": 1304.999635, "event": "listening"}
+{"t": 1306.1035287, "event": "speech_start", "joins": false}
+{"t": 1307.0902671, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 1308.1671275, "event": "intent", "version": 2, "text": "Click the archive", "final": false}
+{"t": 1308.3845141, "event": "speech_end", "stopped_at": 1308.0845105}
+{"t": 1308.4452896, "event": "intent", "version": 3, "text": "Click the archive button", "final": true}
+{"t": 1308.4620009, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.016031599999905666}
+{"t": 1308.4620173, "event": "call_start", "call_id": 1, "frame_id": 1, "version": 3, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 2.4000000848900527e-06}
+{"t": 1308.4662047, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.004162799999903655}
+{"t": 1308.6722646, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.20606090000001132}
+{"t": 1308.7538035, "event": "first_token", "call_id": 1}
+{"t": 1308.7786775, "event": "command", "call_id": 1, "action": "click"}
+{"t": 1308.7796845, "event": "act", "action": "click", "label": "Archive", "x": 609, "y": 681, "moved": false}
+{"t": 1308.7816927, "event": "outcome", "outcome": "ok", "action": "click", "label": "Archive", "call_id": 1, "frame_id": 1, "version": 3}
+{"t": 1308.7950318, "event": "usage", "call_id": 1, "input_tokens": 1178, "output_tokens": 20, "cached_tokens": 0}
+{"t": 1308.795082, "event": "command", "call_id": 1, "action": "done"}
+{"t": 1308.7950962, "event": "call_end", "call_id": 1}
+{"t": 1308.7956067, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 1, "frame_id": 1, "version": 3}
+{"t": 1309.9266291, "event": "page_saw", "voice_ended": 1308.0996410999999, "clicks": [{"type": "click", "task": "static", "run": "agent2", "page_ms": 1798171133115, "target": "Archive", "x": 487, "y": 544, "form": {}, "t": 1308.7847669}], "inputs": [], "popups": []}

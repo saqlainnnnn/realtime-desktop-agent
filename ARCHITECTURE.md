@@ -122,6 +122,7 @@ sequenceDiagram
 
 ## Known limits
 
+- **A long pause looks like the end.** If you pause for longer than the agent takes to react, roughly 0.7 s, it acts on what you have said so far. In the benchmark this made it click Blue just before hearing "no wait". A faster model makes this more likely, not less. Waiting longer would avoid it but slow down every command.
 - **It is only as good as what it hears.** "Click Blue, no wait, click Green" was once transcribed as "Clegg Blue on on No. Clay Green", and the agent clicked both. The model is told that words may be misheard and that a "no" cancels what came before, which fixed clearer transcripts but not that one.
 - **It does not check its own work.** The model may say "done" before seeing the result. A second look would cost another call per task. The benchmark is not fooled, because the test page decides success.
 - **A small gap remains** between the last check and the click. A button that moves in those few milliseconds can still be missed.
