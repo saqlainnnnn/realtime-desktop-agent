@@ -1,135 +1,105 @@
 # Architecture
 
-You speak, and the agent clicks and types on your real Windows screen. The goal is under one second from the end of speech to the first correct click or keystroke.
+**You speak. It looks at your screen, clicks and types.** The target is under 1 second from the end of your voice to the first correct action.
 
-## Overview
+## How it runs
 
-A traditional agent does one thing at a time: take a screenshot, wait for the full reply, act, repeat. Every wait adds up. This agent runs four loops at once, so it can prepare an answer while you are still talking and act on the first command while the rest is still arriving.
+It is one Python program on your Windows PC, with two cloud services: one turns speech into text, the other is the AI model that reads the screen.
+
+This is one real command, *"Click the Archive button"*, from the benchmark:
+
+| Time after you stop talking | What happens |
+|---|---|
+| 0 ms | You stop talking. The latest screenshot is already waiting. |
+| 362 ms | It is sure you have finished, and has your words as text. |
+| 389 ms | It has numbered every button on the screenshot and sent it to the model. |
+| 719 ms | The model starts to answer. |
+| 768 ms | The first command is in: *click Archive*. The target has not changed, so it clicks. |
+| **775 ms** | **The page receives the click.** |
+
+## High-level design
+
+A normal agent works in a line: listen, screenshot, wait for the whole answer, act. Ours runs **four loops at the same time**, all sharing one small piece of memory.
 
 ```mermaid
-flowchart LR
-    Screen([Screen]) --> Observe
+flowchart TB
     Mic([Microphone]) --> Listen
-    Observe -->|"latest changed frame"| State[("Shared state<br/>1 frame, 1 instruction + version")]
-    Listen -->|"new words, version + 1"| State
-    State -->|"wakes on change"| Infer
-    Infer <-->|"numbered screenshot out, commands in"| Model([Vision model])
-    Infer -->|"one command at a time"| Queue[["Action queue"]]
-    Queue --> Execute
-    Execute -->|"still valid?"| Input([Mouse and keyboard])
-    Execute -.->|"target gone: look again"| State
+    Screen([Screen]) --> Observe
+
+    subgraph PC["One Python program on your PC"]
+        Listen["<b>LISTEN</b><br/>speech to instruction"]
+        Observe["<b>OBSERVE</b><br/>watch the screen, 30 times a second"]
+        State[("<b>SHARED STATE</b><br/>newest screenshot<br/>current instruction + version")]
+        Infer["<b>INFER</b><br/>ask the model, stream the answer"]
+        Execute["<b>EXECUTE</b><br/>check, then act"]
+        Listen --> State
+        Observe --> State
+        State --> Infer
+        Infer -->|"one command at a time"| Execute
+        Execute -.->|"target gone: look again"| State
+    end
+
+    Listen <--> STT(["Speech service<br/>Smallest AI"])
+    Infer <--> LLM(["Vision model<br/>Qwen 3.8 27B on Groq"])
+    Execute --> Input([Mouse and keyboard])
 ```
 
-| Loop | Job |
-|---|---|
-| **Observe** | Captures the screen at up to 30 FPS and publishes a frame only if something meaningful changed. |
-| **Listen** | Turns speech into an instruction. Every change to the words raises its version number. |
-| **Infer** | Numbers the buttons on the latest frame, sends it with the instruction to the model, and queues each command as soon as its line is complete. |
-| **Execute** | Checks that each command is still right, then runs it. |
+| Loop | What it does | The trick |
+|---|---|---|
+| **Observe** | Watches the screen | Keeps only the **newest** screenshot. Old ones are thrown away, never queued. |
+| **Listen** | Turns your voice into an instruction | Every change of words gets a new **version number**. |
+| **Infer** | Asks the model what to do | Reads the answer **as it arrives**, so the first command runs before the rest is written. |
+| **Execute** | Clicks and types | Checks **"is this still right?"** just before every action. |
 
-Every command carries two things: the **frame** the model was looking at, and the **instruction version** it was answering. Almost all the safety below comes from checking those two just before acting.
-
-## Numbered buttons
-
-The model never gives coordinates. Our code finds things that look clickable, draws a number on each, and the model answers with a number: `{"action":"click","mark":4,"label":"Save"}`. We already know where number 4 is.
-
-This came from testing. With plain coordinates, the fast model (Qwen 3.8 27B on Groq) named the right button but put it in the wrong place, hitting 1 of 20. A slower model (Gemini 3.5 Flash-Lite) hit 19 of 20, but took a median of 1,441 ms to produce its first command. Numbering the buttons let us keep the fast one: 4 of 5 pages in a first small test, at a median of 429 ms. The one miss, a popup, was then fixed in the prompt.
-
-## The problem
-
-Models take far longer to answer than screens and people take to change. By the time a click arrives, the button may have moved or the user may want something else, so speed is only useful if stale answers are caught.
+**The key idea:** every command remembers which screenshot and which instruction version it came from. If either is out of date, the command is not used.
 
 ## The four hard problems
 
-### 1. The screen runs at 30 FPS and the model at about 2
+**1. The screen changes 30 times a second, the model answers about twice.**
+There is room for one screenshot only. The model always gets the newest one and never falls behind.
 
-There is one frame slot, not a queue. A new frame replaces the old one, so the model always sees the latest screen and never works through a backlog. The frame is picked at the last moment before a call, after any waiting.
+**2. The button moves while the model is thinking.**
+Just before clicking, it compares the target with what the model saw.
 
-### 2. The UI changes while the model is working out a click
+| The target is... | It will... |
+|---|---|
+| the same | click |
+| moved nearby | click the new place |
+| gone or covered | not click, and ask the model again |
 
-Just before a click, the agent captures the screen again and compares a 48-pixel square around the target with what the model saw.
+**3. You change your mind mid-sentence.**
+*"Click Blue... no wait, click Green."* New words mean a new version. The answer for the old version is cancelled, and clicks are held while you are talking.
 
-- **Same:** click.
-- **Moved:** search up to 200 pixels around it, and click the new position. One pixel of blur is forgiven, because with display scaling Windows draws the same text slightly differently at every position.
-- **Gone, covered, relabelled, or two identical matches:** do not click. Drop the rest of that plan and ask the model again, telling it which target was lost and that a popup may be covering it.
+**4. Staying alert without wasting money.**
+No instruction means no model calls. Neither does a blinking cursor or a ticking clock. The model is only asked when you pause.
 
-If the target is lost three times in a row, for example inside a playing video, the agent gives up instead of using up quota.
+## Why numbered buttons
 
-### 3. The user changes their mind mid-sentence
-
-New words raise the instruction version. That cancels the model call in progress and empties the queue. Commands that slip through are rejected because their version is old.
-
-If you speak again within about two seconds, your words are added to the last instruction instead of replacing it: "Click Blue" becomes "Click Blue no wait, click Green". The model is also told what has already been done, so it does not repeat it. Saying "stop" or "never mind" cancels at once, without asking the model.
-
-Clicks and typing are held while you are speaking, since the next word may change them. A single word never counts as an instruction: "Click" was once heard as "Cliff" and acted on.
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant Listen
-    participant Infer
-    participant Execute
-    User->>Listen: "Click Blue"
-    Listen->>Infer: version 1
-    Note over Infer: Model starts answering
-    User->>Listen: "no wait..."
-    Listen->>Infer: version 2 (still speaking)
-    Note over Infer: Cancel version 1
-    Note over Execute: Throw away anything from version 1
-    User->>Listen: "...click Green"
-    Listen->>Infer: final: "Click Blue no wait, click Green"
-    Infer->>Execute: click Green (version 2)
-    Note over Execute: Target unchanged, so click Green
-```
-
-**Knowing when you have finished** turned out to be the hard part. Asking the speech service for its final text after 300 ms of quiet often lost the last word: "then click" arrived without "Save". Waiting 600 ms kept the word but was too slow. So after 300 ms we send the service 300 ms of artificial silence, which lets it commit to the last word straight away. If the text still ends on a word nobody stops at, such as "click" or "the", the agent waits for more and does not act.
-
-### 4. Staying aware without burning credits
-
-- No instruction, no calls. An unchanged screen makes no calls either.
-- Small changes such as a blinking caret or a ticking clock are ignored.
-- With voice, the model is called only when you pause. Calling it on every partial transcript is supported, but in our recordings the last word rarely arrived early enough to help, and each call uses scarce quota.
-- If the model says "done" before anything has been done, it is asked once more, and then believed.
-- A calls-per-minute cap limits the worst case. Cancelled calls count towards it. It refills steadily, as the provider's own limit does, and if the provider refuses a call, its waiting time replaces our estimate. An on-screen countdown shows the wait; it is left out of the agent's screenshots.
-- If a fresh look only leads the model to repeat its last click, the repeat is ignored.
-- Screenshots are shrunk to 1280 pixels wide, and the fixed part of the prompt comes first so providers that cache prompts can reuse it.
+The fast model reads well but aims badly: asked for screen coordinates, it hit **1 of 20** targets. So our code finds the buttons and draws a number on each, and the model just says *"number 5"*. In a first small test that got **4 of 5** right, at nearly the same speed.
 
 ## Safety
 
-- **Dry run is the default.** Acting for real needs `--live`.
-- **Kill hotkey:** `Ctrl+Alt+Q` stops everything, even halfway through typing. The agent refuses to start if another program already uses that hotkey.
-- **Risky actions ask first:** anything that looks like send, delete or pay waits for `F8` (yes) or `F9` (no). No answer means no action. The target is checked again after you approve.
-- **Model output is not trusted.** Unknown actions, numbers that are not on the screen, unlabelled clicks and hidden Enter presses inside typed text are rejected.
-- **If any loop crashes, the agent stops.**
-- **On the test pages, the page must be in front.** This is checked before every screenshot sent and every click. If another window covers it, the agent stops.
+- **Practice mode by default.** It only touches the mouse if you add `--live`.
+- **Ctrl+Alt+Q** stops everything at once.
+- **Send, delete and pay** wait for you: F8 for yes, F9 for no.
+- **Saying "stop" or "never mind"** cancels the current instruction.
+- **Bad answers from the model** are ignored, such as a button number that does not exist.
 
-## Decisions and trade-offs
+## Main choices
 
-| Chose | Instead of | Why | What it costs us |
-|---|---|---|---|
-| Everything on one machine | WebRTC | Capture and control run on the same PC, so there is nothing to stream between machines | Remote control would need a transport added |
-| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About a third of the delay to the first command | Needs numbered buttons, and the free tier allows only about 60 of our calls a day and 2 a minute |
-| Numbered buttons | Asking the model for coordinates | Turns pointing, which the fast model is bad at, into reading, which it is good at | It can only click what our button finder spots |
-| Pixels only | Windows accessibility tree | Works in any app, and matches "sees your screen" | We have to find the buttons ourselves |
-| Comparing pixels before a click | Asking the model again | Takes milliseconds instead of another call | Cannot understand meaning, only appearance |
-| One JSON command per line | One JSON reply | The first action can run before the reply ends | A broken line is skipped, not repaired |
-| Act only when speech pauses | Act on partial speech | A wrong click cannot be taken back | About 0.4 to 0.5 s passes before the model is asked |
-| Our own end-of-speech detection | The speech service's own | Its final text is delayed on purpose | A long pause mid-sentence can trigger an early, partial action |
-| Hotkey to confirm | Voice to confirm | Misheard speech could approve something harmful | You need a hand free |
-| Cloud speech (Smallest) | Local Whisper | Built for streaming, with no GPU setup | Needs a network, and audio leaves the machine |
-| dxcam capture | mss | About 4 ms per grab against 23 ms on the test laptop | Windows only |
-| Python on Windows | Python in WSL | WSL cannot directly capture or control the Windows desktop | Not portable |
+| We chose | Over | Because |
+|---|---|---|
+| Qwen 3.8 27B on Groq | Gemini 3.5 Flash-Lite | About 3 to 4 times faster to its first command |
+| Looking at pixels | Reading the app's internals | Works in any app |
+| Comparing pixels before a click | Asking the model again | Takes milliseconds, costs nothing |
+| Everything on one PC | WebRTC streaming | The screen and the mouse are on the same machine |
 
 ## Known limits
 
-- **A long pause looks like the end.** If you pause for longer than the agent takes to react, roughly 0.7 s, it acts on what you have said so far. In the benchmark this made it click Blue just before hearing "no wait". A faster model makes this more likely, not less. Waiting longer would avoid it but slow down every command.
-- **It is only as good as what it hears.** "Click Blue, no wait, click Green" was once transcribed as "Clegg Blue on on No. Clay Green", and the agent clicked both. The model is told that words may be misheard and that a "no" cancels what came before, which fixed clearer transcripts but not that one.
-- **It does not check its own work.** The model may say "done" before seeing the result. A second look would cost another call per task. The benchmark is not fooled, because the test page decides success.
-- **A small gap remains** between the last check and the click. A button that moves in those few milliseconds can still be missed.
-- **The button finder misses things on busy pages.** It found all 80 buttons and fields on our test pages. On Wikipedia it missed most links inside paragraphs, and on Hacker News the whole menu bar.
-- **Risky actions are found by their label** or by the model flagging them. An unusual label could slip through.
-- **A look-alike can pass.** If one button is replaced by another that looks the same, pixels cannot tell them apart.
-- **Primary monitor only.** Apps running as administrator can block the input.
-- **Screenshots go to the model provider,** so private windows should be closed.
+- **A pause of about 0.7 s counts as "finished".** It may act before you add "no wait".
+- **Badly misheard words** can still lead to a wrong click.
+- **It does not check its own work** after acting.
+- **Busy web pages:** it misses some links and menus when numbering.
+- **One monitor, Windows only.** Screenshots go to Groq and audio to Smallest AI.
 
-Results are in the [README](README.md).
+Results: [BENCHMARKS.md](BENCHMARKS.md)
