@@ -6,13 +6,14 @@
 """
 import argparse
 import asyncio
+import os
 import sys
 
 from .agent import KILL_KEY, ROOT, desktop_agent, save_log
 from .cloud import load_keys, make_provider
 from .infer import FREE_CALLS_PER_MIN, InferConfig
 from .listen import listen
-from .overlay import Captions, WaitTimer
+from .overlay import Captions, TargetFlash, WaitTimer
 from .speech import microphone
 
 SHOWN = {"intent", "cancelled", "incomplete", "act", "dry_run", "outcome", "target_lost", "invalid_command", "call_error", "gave_up", "killed"}
@@ -37,14 +38,21 @@ async def main() -> None:
     p.add_argument("--live", action="store_true", help="really use the mouse and keyboard")
     p.add_argument("--voice", action="store_true", help="use the microphone; audio goes to Smallest")
     p.add_argument("--captions", action="store_true", help="show what it hears on the screen")
-    p.add_argument("--calls-per-min", type=float, default=FREE_CALLS_PER_MIN, help="how many the free tier allows")
+    p.add_argument("--calls-per-min", type=float, default=None, help="model rate limit (defaults to GROQ_CALLS_PER_MIN or free tier)")
+    p.add_argument("--early-calls", action=argparse.BooleanOptionalAction, default=None,
+                   help="start inference on partial speech (auto-enabled when calls-per-min >= 10)")
+    p.add_argument("--uia", action=argparse.BooleanOptionalAction, default=True,
+                   help="use Windows UI Automation with pixel fallback (default: on)")
     a = p.parse_args()
     load_keys(ROOT)
+    calls_per_min = a.calls_per_min or float(os.environ.get("GROQ_CALLS_PER_MIN", FREE_CALLS_PER_MIN))
+    early_calls = (not a.voice or calls_per_min >= 10) if a.early_calls is None else a.early_calls
     provider = make_provider(a.provider)
-    captions, timer = Captions() if a.captions else None, WaitTimer()
+    captions, flash, timer = (Captions() if a.captions else None), (TargetFlash() if a.captions else None), WaitTimer()
     try:
-        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=a.calls_per_min, early_calls=not a.voice),
-                                 shown_on(*filter(None, (timer, captions))), captions and captions.rect) as state:
+        async with desktop_agent(provider, a.live, InferConfig(calls_per_min=calls_per_min, early_calls=early_calls),
+                                 shown_on(*filter(None, (timer, captions, flash))),
+                                 captions and captions.rect, use_uia=a.uia) as state:
             print(f"{'LIVE' if a.live else 'Dry run'}. {KILL_KEY} stops the agent. "
                   "Your screen is sent to the model after each instruction. Empty line quits.")
             if a.voice:
@@ -69,6 +77,8 @@ async def main() -> None:
         print("log:", save_log(state, "agent"))
     finally:
         timer.close()
+        if flash:
+            flash.close()
         if captions:
             captions.close()
         await provider.aclose()

@@ -20,6 +20,7 @@ class InferRequest:
     history: tuple[str, ...] = ()
     view: np.ndarray | None = None  # the screenshot with numbered marks
     note: str = ""
+    jpeg_b64: str | None = None  # pre-encoded image payload, if prepared ahead of time
 
     @property
     def image(self) -> np.ndarray:

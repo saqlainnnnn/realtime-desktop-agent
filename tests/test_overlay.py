@@ -1,4 +1,4 @@
-from rtagent.overlay import CaptionText, plain, wait_text
+from rtagent.overlay import AMBER, GREEN, CaptionText, flash_spec, plain, wait_text
 
 
 def test_captions_follow_a_whole_turn():
@@ -33,3 +33,18 @@ def test_the_timer_counts_down_and_names_the_daily_limit():
     assert wait_text(12.3) == "Waiting for Groq's free limit: 13 s"
     assert wait_text(0.2).endswith("1 s")
     assert "daily" in wait_text(691) and "12 min" in wait_text(691)
+
+
+def test_captions_show_target_lost_and_relocated_clicks():
+    c = CaptionText()
+    c.update({"event": "speech_end", "stopped_at": 10.0})
+    assert c.update({"event": "target_lost"}) and "looking again" in c.view[2]
+    assert c.update({"event": "act", "t": 10.75, "action": "click", "label": "Start", "moved": True})
+    assert c.view[2] == "Click Start (relocated)   0.75 s after you stopped"
+
+
+def test_flash_spec_distinguishes_normal_and_relocated_actions():
+    assert flash_spec({"event": "act", "x": 100, "y": 200, "moved": False}) == (100, 200, GREEN, "")
+    assert flash_spec({"event": "act", "x": 100, "y": 200, "moved": True}) == (100, 200, AMBER, "RELOCATED")
+    assert flash_spec({"event": "act", "x": None, "y": None}) is None
+    assert flash_spec({"event": "intent"}) is None

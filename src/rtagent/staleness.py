@@ -10,10 +10,10 @@ import numpy as np
 @dataclass(frozen=True)
 class StalenessConfig:
     half: int = 24  # patch half-size, px
-    radius: int = 200  # how far to look for a moved target, px
+    radius: int = 320  # how far to look for a moved target, px
     pixel_delta: int = 25  # per-channel difference that counts as changed
     max_changed: float = 0.02  # tolerates a caret blink, catches a new label
-    max_changed_moved: float = 0.01  # the same, after allowing for a one-pixel shift
+    max_changed_moved: float = 0.005  # strict enough to reject another label after 1px shift forgiveness
     min_std: float = 4.0  # flatter patches match anywhere, so never relocate them
     min_score: float = 0.9
     ambiguity: float = 0.03  # runner-up this close to the best means a twin

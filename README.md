@@ -29,13 +29,13 @@ Same AI model, same voice recordings, same screens. 3 runs of 5 tasks:
 
 ## Try it
 
-**You need** Windows 10 or 11, Python 3.11, Google Chrome, a microphone, and free API keys from [Groq](https://console.groq.com) and [Smallest AI](https://smallest.ai).
+**You need** Windows 10 or 11, Python 3.11+, Google Chrome (or Microsoft Edge, or set `RTAGENT_CHROME`), a microphone, and API keys from [Groq](https://console.groq.com) and [Smallest AI](https://smallest.ai).
 
 **1. Install.** In PowerShell, from the project folder:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install numpy opencv-python-headless dxcam==0.3.0 "httpx[http2]" websockets sounddevice
+.venv\Scripts\pip install -e ".[windows]"
 ```
 
 **2. Add your keys** in a new file named `.env`:
@@ -45,14 +45,13 @@ GROQ_API_KEY=your-key
 SMALLEST_API_KEY=your-key
 ```
 
-**3. Run the demo.** It opens a full-screen test page. Wait for the beep, then say *"Click the Archive button"*.
+**3. Run the demo.** It opens a full-screen test page with live captions. Wait for *"Listening"*, then say *"Click the Archive button"*.
 
 ```powershell
-$env:PYTHONPATH = "src"
 .venv\Scripts\python -m rtagent.demo static
 ```
 
-Other demo pages: `form`, `moving`, `changed`, `files`.
+Other demo pages: `form`, `moving`, `popup`, `changed`, `files`. Pass `--calls-per-min 30` (or set `GROQ_CALLS_PER_MIN=30` in `.env`) if using a paid Groq tier, `--no-captions` to hide captions, or `--beep` if wearing headphones.
 
 **On your real screen:**
 

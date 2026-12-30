@@ -27,8 +27,8 @@ from rtagent.commands import Frame, InvalidCommand, JsonlBuffer, parse_command  
 from rtagent.marks import annotate  # noqa: E402
 from rtagent.pageserver import PageServer  # noqa: E402
 from rtagent.provider import InferRequest, Stage, Usage  # noqa: E402
+from rtagent.testpage import find_chrome  # noqa: E402
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 CASES = [  # page, spoken instruction, correct first target, page options
     ("static", "Click the Archive button", "Archive", {}),
     ("static", "Open settings", "Settings", {}),
@@ -43,7 +43,7 @@ def shoot(server, i, folder):
     task, text, target, extra = CASES[i % len(CASES)]
     run, png = f"probe{i}", Path(folder) / f"{i}.png"
     subprocess.run(
-        [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+        [find_chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
          f"--user-data-dir={Path(folder) / f'profile{i}'}", "--window-size=1920,1080",
          "--virtual-time-budget=1500", f"--screenshot={png}",
          server.page(task, run, 100 + i, **extra)],

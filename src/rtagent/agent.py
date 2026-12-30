@@ -14,6 +14,7 @@ from .observe import Observer
 from .provider import ModelProvider
 from .staleness import warm_up
 from .state import AgentState
+from .uia import UiaFinder
 
 ROOT = Path(__file__).resolve().parents[2]
 KILL_KEY = "ctrl+alt+q"
@@ -74,14 +75,20 @@ async def desktop(provider: ModelProvider, on_event=None, hide=None):
 
 @asynccontextmanager
 async def desktop_agent(provider: ModelProvider, live: bool = False, cfg: InferConfig = InferConfig(),
-                        on_event=None, hide=None, limiter: RateLimiter | None = None):
+                        on_event=None, hide=None, limiter: RateLimiter | None = None,
+                        use_uia: bool = True):
     """Run the agent; set instructions on the yielded state. Dry-run unless live."""
     from .win import WindowsInput
-    async with desktop(provider, on_event, hide) as (state, screen, approval, start):
-        start(Observer(state, screen.capture))
-        start(InferLoop(state, provider, cfg, limiter))
-        start(Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live))
-        yield state
+    uia = UiaFinder() if use_uia else None
+    try:
+        async with desktop(provider, on_event, hide) as (state, screen, approval, start):
+            start(Observer(state, screen.capture))
+            start(InferLoop(state, provider, cfg, limiter, detect_boxes=uia.find if uia else None))
+            start(Executor(state, WindowsInput(), screen.capture, approval, dry_run=not live))
+            yield state
+    finally:
+        if uia:
+            uia.close()
 
 
 def _loop_ended(state: AgentState, task: asyncio.Task) -> None:

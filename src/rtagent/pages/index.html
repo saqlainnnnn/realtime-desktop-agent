@@ -7,6 +7,9 @@
  #popup{position:absolute;background:#fff;border:1px solid #888;box-shadow:0 8px 40px #0006;width:560px;height:320px;display:none}
  #last{position:absolute;left:24px;bottom:16px;margin:0;color:#1a7f37;font-weight:600}
  #popup p{margin:40px;font-size:22px}
+ .ripple{position:fixed;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;pointer-events:none;border:4px solid #1a7f37;animation:pop .45s ease-out forwards}
+ .ripple.miss{border-color:#dc2626}
+ @keyframes pop{from{transform:scale(.3);opacity:1}to{transform:scale(1.8);opacity:0}}
 </style>
 <h1 id="title"></h1><div id="stage"></div>
 <p id="last"></p>
@@ -49,8 +52,11 @@ if (task === 'form') {
 }
 if (task === 'moving') {
   const b = button('Start', 60, 150 + Math.floor(rnd() * 300)); button('Stop', 60, 560);
-  const phase = rnd() * 1000, span = 900, speed = 80, t0 = performance.now();
-  const step = () => { // whole pixels; back and forth at 80 px/s
+  const phase = rnd() * 1000, span = 900, speed = 240, t0 = performance.now();
+  let stopped = false;
+  b.addEventListener('mousedown', () => { stopped = true; });
+  const step = () => { // whole pixels; back and forth at 240 px/s (outruns a blind baseline)
+    if (stopped) return;
     const d = (phase + (performance.now() - t0) / 1000 * speed) % (2 * span);
     b.style.left = 60 + Math.round(d < span ? d : 2 * span - d) + 'px'; requestAnimationFrame(step);
   }; step();
@@ -70,6 +76,11 @@ document.addEventListener('mousedown', e => {
   const b = e.target.closest('button');
   const form = Object.fromEntries([...document.querySelectorAll('input')].map(i => [i.name, i.value]));
   if (b) document.getElementById('last').textContent = 'Clicked: ' + b.textContent;
+  const hit = Boolean(b || e.target.closest('label,input'));
+  const r = document.createElement('div');
+  r.className = 'ripple' + (hit ? '' : ' miss');
+  r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+  document.body.append(r); setTimeout(() => r.remove(), 460);
   post('click', {target: b ? b.textContent : e.target.closest('label,input') ? 'field' : '', x: e.clientX, y: e.clientY, form});
 }, true);
 document.addEventListener('input', e => post('input', {name: e.target.name, value: e.target.value}));

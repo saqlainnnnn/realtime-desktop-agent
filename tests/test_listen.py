@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from rtagent.listen import ListenConfig, Listener, is_stop
+from rtagent.listen import ListenConfig, Listener, is_stop, join_segments
 from rtagent.state import AgentState
 from test_loops import DONE, agent, click, line, outcomes, until
 
@@ -130,4 +130,66 @@ def test_correction_tells_the_model_what_was_already_done():
             ear.speech_started(); ear.speech_ended(); ear.segment("scroll more", "finalized")
             await until(lambda: outcomes(s).count("done") == 2)
             assert m.requests[1].instruction == "Scroll down scroll more" and m.requests[1].history
+    asyncio.run(go())
+
+
+def test_back_to_back_commands_after_completion_stay_separate():
+    async def go():
+        async with agent(lambda r: [click(), DONE]) as (s, w, m):
+            ear = Listener(s, ListenConfig())
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click Archive", "finalized")
+            await until(lambda: outcomes(s).count("done") == 1)
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click Settings", "finalized")
+            await until(lambda: outcomes(s).count("done") == 2)
+            assert m.requests[1].instruction == "Click Settings" and not m.requests[1].history
+            # Repeating the same completed command immediately also works as a fresh request.
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click Settings", "finalized")
+            await until(lambda: outcomes(s).count("done") == 3)
+            assert m.requests[2].instruction == "Click Settings" and not m.requests[2].history
+    asyncio.run(go())
+
+
+def test_overlapping_and_glued_words_are_deduplicated():
+    assert join_segments("ClickBlue", "blue") == "Click blue"
+    assert join_segments("Click the", "Click the Archive button") == "Click the Archive button"
+    assert join_segments("Click blue", "blue, no wait, click green") == "Click blue no wait, click green"
+    acted, _ = hear("(", ")", ("ClickBlue", "finalized"), "(", ")", ("blue", "finalized"))
+    assert acted == ["Click blue"]
+
+
+def test_sustained_barge_in_cancels_inflight_call_before_words_arrive():
+    from rtagent.infer import InferConfig
+
+    async def go():
+        cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.0, settle_s=0.0,
+                          early_calls=False, barge_in_cancel_s=0.04)
+        async with agent(lambda r: [click("Green" if "green" in r.instruction.lower() else "Blue"), DONE],
+                         cfg=cfg, first_token_s=0.2) as (s, w, m):
+            ear = Listener(s, ListenConfig())
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click blue", "finalized")
+            await until(lambda: m.requests)
+            ear.speech_started()  # sustained barge-in, before STT sends any words
+            await until(lambda: m.aborted == [1])
+            assert any(e["event"] == "call_cancelled" and e.get("reason") == "barge_in" for e in s.events)
+            ear.speech_ended(); ear.segment("no wait click green", "finalized")
+            await until(lambda: "done" in outcomes(s))
+            assert len(w.actions) == 1 and len(m.requests) == 2
+    asyncio.run(go())
+
+
+def test_sustained_barge_in_that_was_only_filler_recovers():
+    from rtagent.infer import InferConfig
+
+    async def go():
+        cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.0, settle_s=0.0,
+                          early_calls=False, barge_in_cancel_s=0.03)
+        async with agent(lambda r: [click(), DONE], cfg=cfg, first_token_s=0.15) as (s, w, m):
+            ear = Listener(s, ListenConfig())
+            ear.speech_started(); ear.speech_ended(); ear.segment("Click save", "finalized")
+            await until(lambda: m.requests)
+            ear.speech_started()
+            await until(lambda: m.aborted == [1])
+            ear.speech_ended(); ear.segment("ummm", "finalized")  # only filler
+            await until(lambda: "done" in outcomes(s))
+            assert w.actions == [("click", 300, 300)] and len(m.requests) == 2
     asyncio.run(go())

@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import statistics
 import time
 from dataclasses import dataclass, field
@@ -263,7 +264,8 @@ async def drive_baseline(state: AgentState, voice: Voice, said: asyncio.Queue, a
         await act(text)
 
 
-async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter, timer: WaitTimer) -> tuple[dict, list[dict]]:
+async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter, timer: WaitTimer,
+                  early_calls: bool = False) -> tuple[dict, list[dict]]:
     task, page_run = TASKS[name], f"{mode}{run}"
     result = {"task": name, "mode": mode, "run": run, "seed": 1000 + run, "error": "", "killed": False,
               "invalid": "", "mocked": provider is None}
@@ -279,7 +281,8 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
             model = provider or fake_model(name, ready)
             voice = Voice(task, lambda: server.popups.add(page_run))
             agent = mode == "agent"
-            opened = (desktop_agent(model, live=True, cfg=InferConfig(early_calls=False), on_event=timer.event, limiter=limiter)
+            opened = (desktop_agent(model, live=True, cfg=InferConfig(early_calls=early_calls),
+                                    on_event=timer.event, limiter=limiter, use_uia=False)
                       if agent else desktop(model, timer.event))
             async with opened as up:
                 state = up if agent else up[0]
@@ -373,11 +376,15 @@ async def main() -> None:
     p.add_argument("--designs", nargs="+", choices=MODES, default=list(MODES))
     p.add_argument("--runs", type=int, default=1, help="per task, for each design")
     p.add_argument("--one-action-runs", type=int, default=1, help="of the one-action baseline, on the form")
+    p.add_argument("--calls-per-min", type=float, default=None,
+                   help="model rate limit (defaults to GROQ_CALLS_PER_MIN or free-tier limit)")
+    p.add_argument("--early-calls", action=argparse.BooleanOptionalAction, default=False,
+                   help="allow the agent to start inference on partial speech")
     p.add_argument("--resume", help="name of a folder in runs/ to carry on with, e.g. after the daily limit")
     a = p.parse_args()
     load_keys(ROOT)
     folder = ROOT / "runs" / (a.resume or f"bench-{a.model}-{time.strftime('%m%d-%H%M%S')}")
-    about = {"model": a.model, "code": code_version()}
+    about = {"model": a.model, "code": code_version(), "early_calls": a.early_calls}
     if a.resume:
         before = json.loads((folder / "about.json").read_text(encoding="utf-8"))
         if before != about:
@@ -388,7 +395,8 @@ async def main() -> None:
     results = load_results(folder)
     todo = plan(a.tasks, a.designs, a.runs, a.one_action_runs, results)
     provider = None if a.model == "mock" else make_provider(a.model)
-    limiter = RateLimiter(FREE_CALLS_PER_MIN if provider else 1000)
+    calls_per_min = a.calls_per_min or float(os.environ.get("GROQ_CALLS_PER_MIN", FREE_CALLS_PER_MIN))
+    limiter = RateLimiter(calls_per_min if provider else 1000)
     timer = WaitTimer()
     print(f"{KILL_KEY} stops everything. Please leave the mouse alone. {len(todo)} runs to do.")
     try:
@@ -396,7 +404,7 @@ async def main() -> None:
             await warm_up(provider, limiter)
         for task, run, mode in todo:
             for _ in range(2):  # an invalid run is repeated once
-                r, events = await one_run(mode, task, run, provider, limiter, timer)
+                r, events = await one_run(mode, task, run, provider, limiter, timer, early_calls=a.early_calls)
                 results.append(r)
                 # Saved after every run, so stopping early loses nothing.
                 attempt = 1 + len(list(folder.glob(f"{task}-{run}-{mode}-try*.jsonl")))

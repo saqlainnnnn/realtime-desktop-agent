@@ -38,9 +38,10 @@ class Executor:
         capture: Callable[[], Awaitable[Frame]],
         confirm: Callable[[Command], Awaitable[bool]],
         dry_run: bool = True, staleness: StalenessConfig = StalenessConfig(),
+        focus_settle_s: float = 0.025,
     ) -> None:
         self.state, self.backend, self.capture, self.confirm = state, backend, capture, confirm
-        self.dry_run, self.staleness = dry_run, staleness
+        self.dry_run, self.staleness, self.focus_settle_s = dry_run, staleness, focus_settle_s
 
     async def run(self) -> None:
         s = self.state
@@ -149,6 +150,8 @@ class Executor:
         elif c.action == "type":
             if c.x is not None:
                 b.click(c.x, c.y, 1)
+                if self.focus_settle_s > 0:
+                    await asyncio.sleep(self.focus_settle_s)
             for i in range(0, len(c.text), self.TYPE_CHUNK):
                 if self._obsolete(c):
                     return False

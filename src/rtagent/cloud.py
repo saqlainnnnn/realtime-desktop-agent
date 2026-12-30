@@ -19,7 +19,7 @@ from .provider import InferRequest, Stage, Usage
 
 # Constant text first, so providers that cache prefixes can reuse it.
 SYSTEM_PROMPT = """You control a Windows PC. You get a screenshot and a spoken instruction.
-Things you can act on have a magenta outline and a magenta number tag on their left. Refer to them by that number.
+Things you can act on have a magenta outline and a magenta number tag next to them (usually on their left or top-left). Refer to them by that number.
 Reply only with JSON commands, one per line. No prose, no code fences.
 
 {"action":"click","mark":0,"label":"exact text of that element"}
@@ -37,7 +37,7 @@ Rules:
 - If the user changes their mind, do only the latest wish. A "no" or "wait" between two requests cancels the one before it: "click A no no click B" means click only B.
 - Never repeat an action listed as already done.
 - Add "destructive":true only to things that send, delete, buy or cannot be undone.
-- End with done only when your commands, or those already done, complete the instruction. While nothing has been done yet, done is never the whole reply.
+- Always end with {"action":"done"} on the last line when your commands, or those already done, fulfill the instruction (including single clicks like clicking a button). Omit done ONLY when another step is still needed afterwards (such as closing a popup or scrolling to reveal a hidden target). While nothing has been done yet, done is never the whole reply.
 """
 
 
@@ -93,10 +93,14 @@ class _SseProvider:
         if response.status_code != 200:
             raise ProviderError(response.status_code, response.text, None)
 
+    def encode_b64(self, image: np.ndarray) -> str:
+        return base64.b64encode(encode_jpeg(image, self.width, self.quality)).decode()
+
     async def stream(self, request: InferRequest) -> AsyncIterator[str | Usage | Stage]:
         t0 = time.perf_counter()
-        jpeg = await asyncio.to_thread(encode_jpeg, request.image, self.width, self.quality)
-        path, body = self._request(request, base64.b64encode(jpeg).decode())
+        jpeg_b64 = (request.jpeg_b64 if request.jpeg_b64 is not None
+                    else await asyncio.to_thread(self.encode_b64, request.image))
+        path, body = self._request(request, jpeg_b64)
         t1 = time.perf_counter()
         yield Stage("encode", t1 - t0)
         usage = None

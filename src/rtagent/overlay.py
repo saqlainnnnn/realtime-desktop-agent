@@ -41,9 +41,12 @@ class CaptionText:
             status, color = f"Waiting {e['seconds']:.0f} s for the free tier's limit", AMBER
         elif kind == "confirm":
             status, color = f"{e['label']}?   F8 = yes   F9 = no", RED
+        elif kind == "target_lost":
+            status, color = "Target covered or changed — looking again", AMBER
         elif kind == "act":
             took = f"   {e['t'] - self._stopped_at:.2f} s after you stopped" if self._stopped_at else ""
-            status, color = f"{e['action'].replace('_', ' ').capitalize()} {e.get('label', '')}{took}", GREEN
+            moved = " (relocated)" if e.get("moved") else ""
+            status, color = f"{e['action'].replace('_', ' ').capitalize()} {e.get('label', '')}{moved}{took}", GREEN
             self._stopped_at = None  # later steps are not a reaction time
         elif kind == "outcome" and e["outcome"] == "denied":
             status, color = "Not done: you said no", AMBER
@@ -202,6 +205,89 @@ class Captions:
         self._ready.set()
         root.mainloop()
         root = heard = status = None  # free tkinter here, not later on another thread
+        gc.collect()
+
+
+def flash_spec(e: dict) -> tuple[int, int, str, str] | None:
+    """Visual ring (x, y, colour, tag) for an action event, or None."""
+    if e.get("event") != "act" or e.get("x") is None or e.get("y") is None:
+        return None
+    moved = bool(e.get("moved"))
+    return int(e["x"]), int(e["y"]), AMBER if moved else GREEN, "RELOCATED" if moved else ""
+
+
+class TargetFlash:
+    """Brief click-through ring around each click/type so viewers see targets and relocations.
+    Hides immediately on call_start so it never appears in the next screenshot."""
+    SIZE = 104
+    DURATION_S = 0.42
+    CHROMA = "#010203"
+
+    def __init__(self) -> None:
+        from .win import make_dpi_aware
+        make_dpi_aware()
+        self._queue: queue.Queue[tuple[int, int, str, str] | str | None] = queue.Queue()
+        self._ready = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True, name="flash")
+        self._thread.start()
+        self._ready.wait(5)
+
+    def event(self, e: dict) -> None:
+        if spec := flash_spec(e):
+            self._queue.put(spec)
+        elif e.get("event") in {"call_start", "killed"}:
+            self._queue.put("hide")
+
+    def close(self) -> None:
+        self._queue.put(None)
+        self._thread.join(3)
+
+    def _run(self) -> None:  # tkinter must live entirely on one thread
+        import tkinter
+        root = tkinter.Tk()
+        root.overrideredirect(True)
+        root.attributes("-topmost", True, "-transparentcolor", self.CHROMA)
+        root.configure(bg=self.CHROMA)
+        root.geometry(f"{self.SIZE}x{self.SIZE}+-500+-500")
+        canvas = tkinter.Canvas(root, width=self.SIZE, height=self.SIZE, bg=self.CHROMA, highlightthickness=0)
+        canvas.pack()
+        ring = canvas.create_oval(22, 22, self.SIZE - 22, self.SIZE - 22, outline=GREEN, width=4)
+        dot = canvas.create_oval(self.SIZE // 2 - 4, self.SIZE // 2 - 4, self.SIZE // 2 + 4, self.SIZE // 2 + 4,
+                                 fill=GREEN, outline="")
+        tag = canvas.create_text(self.SIZE // 2, 11, text="", fill=AMBER, font=("Segoe UI Semibold", -12))
+        root.update()
+        user32, hwnd = ctypes.windll.user32, click_through(root)
+        until = 0.0
+
+        def hide() -> None:
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), -500, -500, 0, 0, 0x0001 | 0x0010)
+
+        def tick() -> None:
+            nonlocal until
+            while not self._queue.empty():
+                item = self._queue.get()
+                if item is None:
+                    root.destroy()
+                    return
+                if item == "hide":
+                    until = 0.0
+                    hide()
+                else:
+                    x, y, color, label = item
+                    canvas.itemconfig(ring, outline=color)
+                    canvas.itemconfig(dot, fill=color)
+                    canvas.itemconfig(tag, text=label, fill=color)
+                    user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), x - self.SIZE // 2, y - self.SIZE // 2,
+                                        0, 0, 0x0001 | 0x0010)
+                    until = time.perf_counter() + self.DURATION_S
+            if until and time.perf_counter() >= until:
+                until = 0.0
+                hide()
+            root.after(25, tick)
+        tick()
+        self._ready.set()
+        root.mainloop()
+        root = canvas = None
         gc.collect()
 
 

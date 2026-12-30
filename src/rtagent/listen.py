@@ -16,6 +16,10 @@ UNFINISHED = {"click", "press", "type", "open", "set", "the", "a", "an", "to", "
 STOP = {("stop",), ("cancel",), ("stop", "it"), ("cancel", "that"), ("cancel", "it"),
         ("never", "mind"), ("nevermind",), ("forget", "it")}
 STOP_AT_END = {("never", "mind"), ("nevermind",), ("forget", "it"), ("cancel", "that")}
+# Words that signal a follow-up or correction to a just-completed command.
+CONTINUATION_ANY = {"no", "wait", "actually", "instead", "sorry", "more", "less", "again",
+                    "also", "too", "else", "other", "another", "rather", "meant"}
+CONTINUATION_START = {"and", "then", "but", "or", "not", "it", "that", "there", "here"}
 
 
 @dataclass(frozen=True)
@@ -36,10 +40,34 @@ def is_stop(text: str) -> bool:
     return spoken in STOP or any(spoken[-len(s):] == s for s in STOP_AT_END)
 
 
+def is_continuation(text: str) -> bool:
+    spoken = words(text)
+    return bool(spoken) and (spoken[0] in CONTINUATION_START or any(w in CONTINUATION_ANY for w in spoken))
+
+
+def join_segments(before: str, current: str) -> str:
+    """Join two speech segments while stripping duplicated boundary words or glued suffixes."""
+    if not before or not current:
+        return before or current
+    bt, ct = before.split(), current.split()
+    bw, cw = words(before), words(current)
+    if len(bt) == len(bw) and len(ct) == len(cw) and bw and cw:
+        for k in range(min(len(bw), len(cw)), 0, -1):
+            if bw[-k:] == cw[:k]:
+                return " ".join(bt + ct[k:])
+        # Smallest occasionally glues two words together ("ClickBlue") then repeats the second ("blue").
+        if len(bw[-1]) > len(cw[0]) >= 3 and bw[-1].endswith(cw[0]):
+            stem = bt[-1][:-len(cw[0])].rstrip(".,!?;:")
+            if stem:
+                return " ".join(bt[:-1] + [stem] + ct)
+    return f"{before} {current}"
+
+
 class Listener:
     def __init__(self, state: AgentState, cfg: ListenConfig = ListenConfig()) -> None:
         self.state, self.cfg = state, cfg
         self._before = ""  # earlier instruction this speech adds to
+        self._maybe_before = ""  # finished instruction: join only if the new speech is a follow-up
         self._closed = ""  # finished segments of the current speech
         self._speaking = False
         self._awaiting = 0  # finalize() replies still to come
@@ -50,14 +78,21 @@ class Listener:
     def speech_started(self) -> None:
         self._speaking = self.state.speaking = True
         self._stop_timer()
-        unfinished = self._closed and self._text() != self._acted_on
+        unfinished = bool(self._closed and self._text() != self._acted_on)
         window = self.cfg.join_unfinished_s if unfinished else self.cfg.join_s
-        if time.perf_counter() - self._ended_at <= window:
-            self._before = self._text()
+        previous = self._text()
+        if time.perf_counter() - self._ended_at <= window and previous:
+            already_done = (not unfinished and self.state.intent_version > 0
+                            and self.state.finished_version == self.state.intent_version)
+            if already_done:
+                self._before, self._maybe_before = "", previous
+            else:
+                self._before, self._maybe_before = previous, ""
         else:
-            self._before = self._acted_on = ""  # new request, even if the words repeat
+            self._before = self._maybe_before = self._acted_on = ""  # new request, even if the words repeat
         self._closed = ""
-        self.state.log("speech_start", joins=bool(self._before))
+        self.state.log("speech_start", joins=bool(self._before or self._maybe_before))
+        self.state.signal.notify()
 
     def speech_ended(self) -> None:
         self._speaking = False
@@ -73,7 +108,7 @@ class Listener:
 
     def _segment(self, text: str, kind: str) -> None:
         text = clean(text)
-        now = " ".join(filter(None, (self._closed, text)))
+        now = join_segments(self._closed, text)
         if kind != "partial":
             self._closed = now
         if kind == "finalized":
@@ -81,9 +116,14 @@ class Listener:
         if is_stop(now):
             if self.state.instruction:
                 self.state.cancel("you said stop")
-            self._before = self._closed = self._acted_on = ""
+            self._before = self._maybe_before = self._closed = self._acted_on = ""
             self._stop_timer()
             return
+        if self._maybe_before and words(now):
+            if is_continuation(now):
+                self._before, self._maybe_before = self._maybe_before, ""
+            elif kind != "partial":
+                self._maybe_before = self._acted_on = ""
         full = self._text(now)
         if not words(full) or words(full) == words(self._acted_on):
             return  # only a cough or an "um": keep going with the current work
@@ -99,7 +139,9 @@ class Listener:
             self._timer = asyncio.get_running_loop().call_later(self.cfg.late_word_s, self._still_unfinished)
 
     def _text(self, current: str | None = None) -> str:
-        return " ".join(filter(None, (self._before, self._closed if current is None else current)))
+        part = self._closed if current is None else current
+        prefix = self._before or (self._maybe_before if is_continuation(part) else "")
+        return join_segments(prefix, part)
 
     def _still_unfinished(self) -> None:
         self._timer = None

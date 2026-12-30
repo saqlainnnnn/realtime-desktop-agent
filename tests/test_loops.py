@@ -388,3 +388,73 @@ def test_provider_errors_retry_then_stop():
             await asyncio.sleep(0.05)
             assert len(m.requests) == 4 and w.actions == []
     run(go())
+
+
+def test_frame_is_pre_annotated_and_encoded_before_instruction_arrives():
+    async def go():
+        encoded = []
+        state, world = AgentState(), World(screen((300, 300, "Save")))
+        model = MockProvider(lambda r: [line("click", mark=1, label="Save"), DONE])
+        model.numbered = True
+        model.encode_b64 = lambda img: encoded.append(img.shape) or "PREENCODED"
+        cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.0, settle_s=0.0, retry_base_s=0.0)
+        loops = [InferLoop(state, model, cfg), Executor(state, world, world.capture, refuse, False)]
+        tasks = [asyncio.create_task(x.run()) for x in loops]
+        try:
+            state.put_frame(world.frame())
+            await until(lambda: encoded)
+            state.set_instruction("click save", True)
+            await until(lambda: "done" in outcomes(state))
+            assert model.requests[0].jpeg_b64 == "PREENCODED"
+            marks_stage = next(e for e in state.events if e["event"] == "stage" and e["name"] == "marks")
+            assert marks_stage["seconds"] == 0.0
+        finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+    run(go())
+
+
+def test_type_waits_for_focus_and_aborts_if_superseded_during_settle():
+    async def go():
+        state, world = AgentState(), World(screen((300, 300, "Save")))
+        model = MockProvider(lambda r: [line("type", x=300, y=300, text="hello", label="Name"), DONE])
+        cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.0, settle_s=0.0)
+        loops = [InferLoop(state, model, cfg),
+                 Executor(state, world, world.capture, refuse, False, focus_settle_s=0.05)]
+        tasks = [asyncio.create_task(x.run()) for x in loops]
+        try:
+            state.put_frame(world.frame())
+            state.set_instruction("type hello", True)
+            await until(lambda: world.actions == [("click", 300, 300)])
+            state.cancel("changed mind")  # during the 50 ms focus settle window
+            await until(lambda: "interrupted" in outcomes(state))
+            assert world.actions == [("click", 300, 300)]  # never typed
+        finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+    run(go())
+
+
+def test_infer_uses_uia_boxes_when_detector_is_provided():
+    async def go():
+        # Flat borderless image: pixel detector finds nothing, UIA detector supplies the button box.
+        img = np.full((600, 800, 3), 240, np.uint8)
+        state, world = AgentState(), World(img)
+        model = MockProvider(lambda r: [line("click", mark=1, label="Calc 7"), DONE])
+        model.numbered = True
+        cfg = InferConfig(calls_per_min=1000, partial_debounce_s=0.0, settle_s=0.0)
+        loops = [InferLoop(state, model, cfg, detect_boxes=lambda w, h: [(250, 200, 350, 260)]),
+                 Executor(state, world, world.capture, refuse, False)]
+        tasks = [asyncio.create_task(x.run()) for x in loops]
+        try:
+            state.put_frame(world.frame())
+            state.set_instruction("click 7", True)
+            await until(lambda: "done" in outcomes(state))
+            assert world.actions == [("click", 300, 230)]
+        finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+    run(go())
