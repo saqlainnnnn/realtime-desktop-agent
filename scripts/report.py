@@ -19,9 +19,10 @@ def load(folder: Path) -> list[dict]:
         result, *events = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         ended = next((e["voice_ended"] for e in events if e["event"] == "page_saw"), 0)
         first_at = ended + (result["first_ms"] or 0) / 1000
+        task_at = ended + (result["task_ms"] or 0) / 1000
         waits = [(e["t"], e["quota_wait_s"] * 1000) for e in events if e["event"] == "call_start"]
         result["wait_first"] = round(sum(w for t, w in waits if t < first_at))
-        result["wait_all"] = round(sum(w for _, w in waits))
+        result["wait_all"] = round(sum(w for t, w in waits if t < task_at))
         rows.append(result)
     return rows
 

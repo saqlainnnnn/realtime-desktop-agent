@@ -154,17 +154,29 @@ class GroqProvider(_SseProvider):
 class GeminiProvider(_SseProvider):
     base_url = "https://generativelanguage.googleapis.com/v1beta/"
 
+    def __init__(self, model: str, key: str, width: int = 1024, quality: int = 80,
+                 max_tokens: int = 400, base_url: str | None = None,
+                 media_resolution: str = "MEDIA_RESOLUTION_MEDIUM") -> None:
+        super().__init__(model, key, width=width, quality=quality, max_tokens=max_tokens, base_url=base_url)
+        self.media_resolution = media_resolution
+
     def _auth(self, key: str) -> dict[str, str]:
         return {"x-goog-api-key": key}
 
     def _request(self, r: InferRequest, jpeg_b64: str) -> tuple[str, dict]:
+        cfg: dict = {
+            "temperature": 0,
+            "maxOutputTokens": self.max_tokens,
+            "thinkingConfig": {"thinkingLevel": "minimal"},
+        }
+        if self.media_resolution:
+            cfg["mediaResolution"] = self.media_resolution
         return f"models/{self.model}:streamGenerateContent?alt=sse", {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"role": "user", "parts": [
                 {"inlineData": {"mimeType": "image/jpeg", "data": jpeg_b64}},
                 {"text": user_text(r)}]}],
-            "generationConfig": {"maxOutputTokens": self.max_tokens,
-                                 "thinkingConfig": {"thinkingLevel": "minimal"}}}
+            "generationConfig": cfg}
 
     def _parse(self, event: dict) -> tuple[str, Usage | None]:
         if "error" in event:
@@ -189,11 +201,21 @@ def load_keys(root: Path) -> None:
                     os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
+def _normalize_base_url(url: str, suffix: str) -> str:
+    url = url.rstrip("/")
+    if suffix and not url.endswith(suffix):
+        url = f"{url}/{suffix}"
+    return url + "/"
+
+
 def make_provider(kind: str, **kw) -> _SseProvider:
-    cls, var, model = {
-        "groq": (GroqProvider, "GROQ_API_KEY", "qwen/qwen3.8-27b"),
-        "gemini": (GeminiProvider, "GEMINI_API_KEY", "gemini-3.5-flash-lite"),
+    cls, var, model_var, url_var, url_suffix, default_model = {
+        "groq": (GroqProvider, "GROQ_API_KEY", "GROQ_MODEL", "GROQ_BASE_URL", "v1", "qwen/qwen3.8-27b"),
+        "gemini": (GeminiProvider, "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_BASE_URL", "v1beta", "gemini-3.1-flash-lite"),
     }[kind]
     if not os.environ.get(var):
         raise SystemExit(f"{var} is not set. Add it to .env in the project folder.")
-    return cls(kw.pop("model", None) or model, os.environ[var], **kw)
+    model = kw.pop("model", None) or os.environ.get(model_var) or default_model
+    if not kw.get("base_url") and (env_url := os.environ.get(url_var)):
+        kw["base_url"] = _normalize_base_url(env_url, url_suffix)
+    return cls(model, os.environ[var], **kw)

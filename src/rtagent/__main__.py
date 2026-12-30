@@ -45,7 +45,11 @@ async def main() -> None:
                    help="use Windows UI Automation with pixel fallback (default: on)")
     a = p.parse_args()
     load_keys(ROOT)
-    calls_per_min = a.calls_per_min or float(os.environ.get("GROQ_CALLS_PER_MIN", FREE_CALLS_PER_MIN))
+    default_rpm = float(os.environ.get(
+        f"{a.provider.upper()}_CALLS_PER_MIN",
+        30 if a.provider == "gemini" else FREE_CALLS_PER_MIN,
+    ))
+    calls_per_min = a.calls_per_min or default_rpm
     early_calls = (not a.voice or calls_per_min >= 10) if a.early_calls is None else a.early_calls
     provider = make_provider(a.provider)
     captions, flash, timer = (Captions() if a.captions else None), (TargetFlash() if a.captions else None), WaitTimer()

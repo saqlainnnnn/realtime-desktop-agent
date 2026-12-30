@@ -1,0 +1,10 @@
+moving / baseline: 0/3 succeeded, 3 wrong clicks
+  first correct action: no valid times
+  whole task: no valid times
+  3 calls, 3675 tokens in, 60 out, $0.0032 at list price
+  3 run(s) not timed: no correct action, or held up by the free limit
+moving / agent: 3/3 succeeded, 0 wrong clicks
+  first correct action: median 838 ms, range 734 to 899, all [838, 734, 899]
+  whole task: median 838 ms, range 734 to 899, all [838, 734, 899]
+  median ms: hear 377, marks 23, encode 6, headers 171, first token 131, reply to action 106
+  3 calls, 3675 tokens in, 60 out, $0.0032 at list price

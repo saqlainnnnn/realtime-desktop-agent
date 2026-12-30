@@ -87,7 +87,11 @@ async def main() -> None:
     a = build_parser().parse_args()
     captions, flash, timer = None, None, WaitTimer()
     load_keys(ROOT)
-    calls_per_min = a.calls_per_min or float(os.environ.get("GROQ_CALLS_PER_MIN", FREE_CALLS_PER_MIN))
+    default_rpm = float(os.environ.get(
+        f"{a.model.upper()}_CALLS_PER_MIN",
+        30 if a.model == "gemini" else FREE_CALLS_PER_MIN,
+    ))
+    calls_per_min = a.calls_per_min or default_rpm
     early_calls = (calls_per_min >= 10) if a.early_calls is None else a.early_calls
     provider = make_provider(a.model)
     make_speech(lambda *_: None)  # fails here, before the page opens, if the key is missing

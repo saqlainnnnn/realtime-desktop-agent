@@ -81,7 +81,11 @@ def test_gemini_keeps_last_usage_and_hides_thoughts(fake):
          "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3, "thoughtsTokenCount": 2}}]
     text, usage, _ = collect(GeminiProvider, fake)
     assert text == '{"action":"done"}' and usage == [Usage(9, 5, 0)]
-    assert fake["seen"][0][0] == "/v1/models/some/model:streamGenerateContent?alt=sse"
+    path, _, body = fake["seen"][0]
+    assert path == "/v1/models/some/model:streamGenerateContent?alt=sse"
+    gc = body["generationConfig"]
+    assert gc["temperature"] == 0 and gc["mediaResolution"] == "MEDIA_RESOLUTION_MEDIUM"
+    assert gc["thinkingConfig"] == {"thinkingLevel": "minimal"}
 
 
 @pytest.mark.parametrize("cls", [GroqProvider, GeminiProvider])
@@ -105,6 +109,20 @@ def test_warm_authenticates_and_reports_a_bad_key(fake):
     asyncio.run(go())
     path, headers, _ = fake["seen"][0]
     assert path == "/v1/models" and headers["authorization"] == "Bearer secret"
+
+
+def test_make_provider_honours_base_url_and_model_env(monkeypatch):
+    from rtagent.cloud import make_provider
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv("GEMINI_BASE_URL", "https://proxy.example.com")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    p = make_provider("gemini")
+    try:
+        assert p.model == "gemini-3.5-flash-lite"
+        assert str(p._client.base_url) == "https://proxy.example.com/v1beta/"
+    finally:
+        asyncio.run(p.aclose())
 
 
 def test_marks_become_pixels_and_unknown_marks_are_rejected():

@@ -52,13 +52,22 @@ class Screen:
         deadline = time.perf_counter() + 2
         while True:
             ts = time.perf_counter()
-            image = self._camera.grab()
-            if image is not None:
-                image = image.copy()
-                if self._hide:
-                    x0, y0, x1, y1 = self._hide
-                    image[y0:y1, x0:x1] = 128
-                self._last = Frame(self._last.id + 1 if self._last else 1, ts, image)
+            try:
+                image = self._camera.grab()
+                if image is not None:
+                    image = image.copy()
+                    if self._hide:
+                        x0, y0, x1, y1 = self._hide
+                        image[y0:y1, x0:x1] = 128
+                    self._last = Frame(self._last.id + 1 if self._last else 1, ts, image)
+            except MemoryError:
+                gc.collect()
+                if self._last:
+                    return self._last
+                if ts > deadline:
+                    raise
+                time.sleep(0.02)
+                continue
             if self._last:
                 return self._last  # None from dxcam means nothing changed
             if ts > deadline:

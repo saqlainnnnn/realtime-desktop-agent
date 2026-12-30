@@ -8,6 +8,7 @@ runs from the end of your voice to what the page itself saw. Every run is saved,
 the failed ones. Ctrl+Alt+Q stops everything."""
 import argparse
 import asyncio
+import gc
 import hashlib
 import json
 import os
@@ -277,7 +278,7 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
             timer.start(delay)
             await asyncio.sleep(delay)
         # The same seed gives both the same button layout.
-        async with kiosk(name, page_run, result["seed"]) as (server, ready, covered, to_front):
+        async with kiosk(name, page_run, result["seed"], ignore_taskbar=True) as (server, ready, covered, to_front):
             model = provider or fake_model(name, ready)
             voice = Voice(task, lambda: server.popups.add(page_run))
             agent = mode == "agent"
@@ -323,6 +324,8 @@ async def one_run(mode: str, name: str, run: int, provider, limiter: RateLimiter
                     state.log("page_saw", voice_ended=voice.ended, clicks=clicks, inputs=inputs, popups=popups)
     except (Exception, SystemExit) as e:
         result["error"] = repr(e)
+    finally:
+        gc.collect()
     ended = voice.ended if voice and voice.ended < float("inf") else 0.0
     popup_at = popups[0]["t"] if popups else None
     return {**result, **judge(task, clicks, inputs, popup_at, ended), **cost(events),
@@ -395,7 +398,11 @@ async def main() -> None:
     results = load_results(folder)
     todo = plan(a.tasks, a.designs, a.runs, a.one_action_runs, results)
     provider = None if a.model == "mock" else make_provider(a.model)
-    calls_per_min = a.calls_per_min or float(os.environ.get("GROQ_CALLS_PER_MIN", FREE_CALLS_PER_MIN))
+    default_rpm = float(os.environ.get(
+        f"{a.model.upper()}_CALLS_PER_MIN",
+        30 if a.model == "gemini" else FREE_CALLS_PER_MIN,
+    ))
+    calls_per_min = a.calls_per_min or default_rpm
     limiter = RateLimiter(calls_per_min if provider else 1000)
     timer = WaitTimer()
     print(f"{KILL_KEY} stops everything. Please leave the mouse alone. {len(todo)} runs to do.")

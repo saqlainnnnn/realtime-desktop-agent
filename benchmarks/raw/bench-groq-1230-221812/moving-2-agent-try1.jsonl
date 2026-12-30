@@ -1,0 +1,20 @@
+{"event": "result", "task": "moving", "mode": "agent", "run": 2, "seed": 1002, "error": "", "killed": false, "invalid": "", "mocked": false, "success": true, "clicked": ["Start"], "wrong_clicks": 0, "form": {}, "first_ms": 734, "task_ms": 734, "calls": 1, "refused": 0, "cut_short": 0, "tokens_in": 1225, "tokens_out": 20, "quota_wait_ms": 0, "stages": {"hear": 379, "marks": 23, "encode": 6, "headers": 163, "first token": 95, "reply to action": 55}}
+{"t": 2445.7746657, "event": "warmed", "seconds": 0.2841542999999547}
+{"t": 2446.007149, "event": "listening"}
+{"t": 2447.1526284, "event": "speech_start", "joins": false}
+{"t": 2448.0647644, "event": "speech_end", "stopped_at": 2447.7647595}
+{"t": 2448.1068431, "event": "intent", "version": 1, "text": "Click", "final": false}
+{"t": 2448.1459943, "event": "intent", "version": 2, "text": "Click Start", "final": true}
+{"t": 2448.1702158, "event": "stage", "call_id": 1, "name": "marks", "seconds": 0.02297760000010385}
+{"t": 2448.1702326, "event": "call_start", "call_id": 1, "frame_id": 78, "version": 2, "model": "qwen/qwen3.8-27b", "mocked": false, "quota_wait_s": 5.299999884300632e-06}
+{"t": 2448.1758458, "event": "stage", "call_id": 1, "name": "encode", "seconds": 0.00558709999995699}
+{"t": 2448.3391681, "event": "stage", "call_id": 1, "name": "headers", "seconds": 0.16332490000013422}
+{"t": 2448.4346195, "event": "first_token", "call_id": 1}
+{"t": 2448.463883, "event": "command", "call_id": 1, "action": "click"}
+{"t": 2448.4767388, "event": "usage", "call_id": 1, "input_tokens": 1225, "output_tokens": 20, "cached_tokens": 0}
+{"t": 2448.476807, "event": "command", "call_id": 1, "action": "done"}
+{"t": 2448.4768231, "event": "call_end", "call_id": 1}
+{"t": 2448.4894085, "event": "act", "action": "click", "label": "Start", "x": 875, "y": 424, "moved": true}
+{"t": 2448.4942384, "event": "outcome", "outcome": "relocated", "action": "click", "label": "Start", "call_id": 1, "frame_id": 78, "version": 2}
+{"t": 2448.4942674, "event": "outcome", "outcome": "done", "action": "done", "label": "", "call_id": 1, "frame_id": 78, "version": 2}
+{"t": 2449.6078974, "event": "page_saw", "voice_ended": 2447.7671546, "clicks": [{"type": "click", "task": "moving", "run": "agent2", "page_ms": 1798649374070, "target": "Start", "x": 700, "y": 339, "form": {}, "t": 2448.501462}], "inputs": [], "popups": []}

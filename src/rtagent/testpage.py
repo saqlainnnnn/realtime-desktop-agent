@@ -6,6 +6,7 @@ import ctypes
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -132,26 +133,40 @@ async def kiosk(task: str, run: str, seed: int, ignore_taskbar: bool = False):
             try:
                 await until(lambda: server.of(run, "ready"), 20)
                 title = "rtagent " + server.url.removeprefix("http://")
-                await until(lambda: find_window(title))
+                await until(lambda: find_window(title), 20)
                 hwnd = find_window(title)
 
                 async def to_front() -> None:
                     """Also needed after a long wait: the taskbar likes to come back."""
                     if not covered_by(hwnd, ignore_taskbar=ignore_taskbar):
                         return
-                    bring_to_front(hwnd)
-                    try:
-                        await until(lambda: not covered_by(hwnd, ignore_taskbar=ignore_taskbar), 5)
-                    except TimeoutError:
-                        raise SystemExit("The test page is not in front of everything, so nothing was "
-                                         "sent or clicked. Close other always-on-top windows and retry.") from None
-                    await asyncio.sleep(0.7)  # let the animation finish
+                    for _ in range(15):
+                        bring_to_front(hwnd)
+                        await asyncio.sleep(0.3)
+                        if not covered_by(hwnd, ignore_taskbar=ignore_taskbar):
+                            await asyncio.sleep(0.5)  # let the animation finish
+                            return
+                    why = covered_by(hwnd, ignore_taskbar=ignore_taskbar)
+                    raise SystemExit(
+                        f"The test page is covered by {why}, so nothing was sent or clicked. "
+                        "Close other always-on-top windows and retry."
+                    )
                 bring_to_front(hwnd)
                 await to_front()
-                await asyncio.sleep(0.7)
+                await asyncio.sleep(0.5)
                 yield server, server.of(run, "ready")[-1], lambda: covered_by(hwnd, ignore_taskbar=ignore_taskbar), to_front
             finally:
-                chrome.terminate()
-                chrome.wait(5)
+                if sys.platform == "win32":
+                    # chrome.terminate() only kills the launcher PID and orphans GPU/renderer children.
+                    subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(chrome.pid)],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+                    )
+                else:
+                    chrome.terminate()
+                try:
+                    chrome.wait(5)
+                except subprocess.TimeoutExpired:
+                    chrome.kill()
     finally:
         server.close()
