@@ -88,8 +88,9 @@ class _SseProvider:
         raise NotImplementedError
 
     async def warm(self) -> None:
-        # Listing models is free. It opens the connection that stream() reuses.
-        response = await self._client.get("models")
+        # Fetching just our model's metadata is free, validates the key + model ID,
+        # and opens the HTTP/2 connection without downloading the full model catalog.
+        response = await self._client.get(f"models/{self.model}")
         if response.status_code != 200:
             raise ProviderError(response.status_code, response.text, None)
 

@@ -108,7 +108,7 @@ def test_warm_authenticates_and_reports_a_bad_key(fake):
             await p.aclose()
     asyncio.run(go())
     path, headers, _ = fake["seen"][0]
-    assert path == "/v1/models" and headers["authorization"] == "Bearer secret"
+    assert path == "/v1/models/some/model" and headers["authorization"] == "Bearer secret"
 
 
 def test_make_provider_honours_base_url_and_model_env(monkeypatch):
