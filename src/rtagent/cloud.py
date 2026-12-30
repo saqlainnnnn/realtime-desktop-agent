@@ -69,7 +69,7 @@ class _SseProvider:
     numbered = True
     base_url = ""
 
-    def __init__(self, model: str, key: str, width: int = 1280, quality: int = 80,
+    def __init__(self, model: str, key: str, width: int = 1024, quality: int = 65,
                  max_tokens: int = 400, base_url: str | None = None) -> None:
         self.model, self.name = model, model
         self.width, self.quality, self.max_tokens = width, quality, max_tokens
@@ -154,7 +154,7 @@ class GroqProvider(_SseProvider):
 class GeminiProvider(_SseProvider):
     base_url = "https://generativelanguage.googleapis.com/v1beta/"
 
-    def __init__(self, model: str, key: str, width: int = 1024, quality: int = 80,
+    def __init__(self, model: str, key: str, width: int = 1024, quality: int = 65,
                  max_tokens: int = 400, base_url: str | None = None,
                  media_resolution: str = "MEDIA_RESOLUTION_MEDIUM") -> None:
         super().__init__(model, key, width=width, quality=quality, max_tokens=max_tokens, base_url=base_url)

@@ -121,6 +121,7 @@ def test_make_provider_honours_base_url_and_model_env(monkeypatch):
     try:
         assert p.model == "gemini-3.5-flash-lite"
         assert str(p._client.base_url) == "https://proxy.example.com/v1beta/"
+        assert (p.width, p.quality) == (1024, 65)
     finally:
         asyncio.run(p.aclose())
 
