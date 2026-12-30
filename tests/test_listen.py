@@ -193,3 +193,35 @@ def test_sustained_barge_in_that_was_only_filler_recovers():
             await until(lambda: "done" in outcomes(s))
             assert w.actions == [("click", 300, 300)] and len(m.requests) == 2
     asyncio.run(go())
+
+
+def test_listen_gates_silence_and_flushes_preroll():
+    from contextlib import asynccontextmanager
+    from rtagent.listen import listen
+    from test_speech import sound
+
+    sent, finalized = [], []
+
+    @asynccontextmanager
+    async def fake_connect(on_segment):
+        class FakeSpeech:
+            async def send(self, data: bytes) -> None:
+                sent.append(data)
+
+            async def finalize(self) -> None:
+                finalized.append(1)
+                on_segment("Click save", "finalized")
+        yield FakeSpeech()
+
+    async def stream():
+        # 2 s silence, 0.4 s speech, 2 s silence
+        for c in sound(2000, 5) + sound(400, 3000) + sound(2000, 5):
+            yield c
+
+    state = AgentState()
+    asyncio.run(listen(state, stream(), ListenConfig(preroll_ms=200, postroll_ms=200, keepalive_s=60), connect=fake_connect))
+    stats = next(e for e in state.events if e["event"] == "audio_stats")
+    assert finalized == [1]
+    # Sent only ~200 ms preroll + ~340 ms speech + 300 ms silence tail + 200 ms postroll (~1.04 s) out of 4.4 s!
+    assert stats["bytes_sent"] < stats["bytes_total"] * 0.35
+    assert all(len(frame) == len(sound(20, 5)[0]) for frame in sent)  # keeps fixed 20 ms frames

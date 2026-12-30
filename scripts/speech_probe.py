@@ -33,7 +33,10 @@ async def probe(path: Path) -> dict:
                 lines.append(f"  ACT      {ms:5} ms after speech  {e['text']!r}")
             elif e["event"] != "intent":
                 lines.append(f"  {e['event']:8} {ms:5} ms after speech  {e.get('text', '')!r}")
-    print("\n".join([f"\n{path.name}: {sum(e['event'] == 'speech_end' for e in state.events)} stretch(es) of speech"] + lines))
+    stats = next((e for e in state.events if e["event"] == "audio_stats"), None)
+    bytes_note = (f" | audio sent {stats['bytes_sent']:,}/{stats['bytes_total']:,} B "
+                  f"({100 * stats['bytes_sent'] / max(1, stats['bytes_total']):.0f}%)" if stats else "")
+    print("\n".join([f"\n{path.name}: {sum(e['event'] == 'speech_end' for e in state.events)} stretch(es) of speech{bytes_note}"] + lines))
     return {"clip": path.name, "acted": actions, "events": state.events}
 
 

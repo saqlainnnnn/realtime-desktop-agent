@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections import deque
 from collections.abc import AsyncIterable
 from dataclasses import dataclass
 
-from .speech import Endpointer, make_speech
+from .speech import CHUNK_MS, Endpointer, make_speech
 from .state import AgentState, words
 
 FILLERS = {"um", "uh", "uhm", "umm", "hmm", "hm", "mm", "mhm", "mm-hm", "mm-hmm", "-hm", "-hmm", "er", "ah"}
@@ -28,6 +29,9 @@ class ListenConfig:
     late_word_s: float = 0.6  # the last word may arrive after the "final" text
     join_s: float = 2.0  # speech this soon after an instruction adds to it
     join_unfinished_s: float = 6.0
+    preroll_ms: int = 300  # audio buffered before VAD triggers, keeping leading consonants
+    postroll_ms: int = 400  # trailing audio after finalize so the STT decoder flushes late words
+    keepalive_s: float = 8.0  # occasional 20 ms frame while idle so the socket stays open
 
 
 def clean(text: str) -> str:
@@ -156,13 +160,50 @@ class Listener:
 async def listen(state: AgentState, audio: AsyncIterable[bytes],
                  cfg: ListenConfig = ListenConfig(), connect=make_speech) -> None:
     listener, ends = Listener(state, cfg), Endpointer(cfg.silence_ms)
+    preroll: deque[bytes] = deque(maxlen=max(1, cfg.preroll_ms // CHUNK_MS))
+    postroll = 0
+    bytes_total = bytes_sent = 0
+    last_sent = time.perf_counter()
     async with connect(listener.segment) as speech:
         state.log("listening")
-        async for chunk in audio:
-            await speech.send(chunk)
-            event = ends.feed(chunk)
-            if event == "start":
-                listener.speech_started()
-            elif event == "end":
-                listener.speech_ended()
-                await speech.finalize()
+        try:
+            async for chunk in audio:
+                bytes_total += len(chunk)
+                was_speaking = ends.speaking
+                if not was_speaking and postroll == 0:
+                    preroll.append(chunk)
+                event = ends.feed(chunk)
+                if event == "start":
+                    if postroll == 0:
+                        for pre in preroll:
+                            await speech.send(pre)
+                            bytes_sent += len(pre)
+                    else:
+                        await speech.send(chunk)
+                        bytes_sent += len(chunk)
+                    preroll.clear()
+                    postroll = 0
+                    last_sent = time.perf_counter()
+                    listener.speech_started()
+                elif event == "end":
+                    await speech.send(chunk)
+                    bytes_sent += len(chunk)
+                    last_sent = time.perf_counter()
+                    listener.speech_ended()
+                    await speech.finalize()
+                    postroll = cfg.postroll_ms // CHUNK_MS
+                elif was_speaking:
+                    await speech.send(chunk)
+                    bytes_sent += len(chunk)
+                    last_sent = time.perf_counter()
+                elif postroll > 0:
+                    await speech.send(chunk)
+                    bytes_sent += len(chunk)
+                    postroll -= 1
+                    last_sent = time.perf_counter()
+                elif cfg.keepalive_s > 0 and time.perf_counter() - last_sent >= cfg.keepalive_s:
+                    await speech.send(chunk)
+                    bytes_sent += len(chunk)
+                    last_sent = time.perf_counter()
+        finally:
+            state.log("audio_stats", bytes_sent=bytes_sent, bytes_total=bytes_total)
